@@ -5,6 +5,7 @@ import controllers.atlas.SearchController;
 import dto.atlas.DashboardBucketDto;
 import dto.atlas.QuadrantAggregateDto;
 import dto.atlas.RecordPladiasDto;
+import helpers.strings.StringNormalizer;
 import io.ebean.DB;
 import io.ebean.SqlQuery;
 import io.ebean.SqlRow;
@@ -285,12 +286,34 @@ public class PageSearchService implements IPageSearchService {
         return pageSearchResults;
     }
 
-    private MapSquareResolver.SquareData getSquareData(SearchController.SearchForm form) {
+    /**
+     * Oddělovače položek filtru „mapovací pole“ – středník (historický formát
+     * formuláře), tečka, čárka (ASCII i plnohodnotná) a bílé znaky; uživatelé
+     * vkládají seznam libovolně.
+     */
+    private static final String QUADRANT_SEPARATORS = "[;.,，\\s]+";
+
+    /**
+     * Rozbalí filtr „mapovací pole“ na množiny čtverců/kvadrantů. Vstup se
+     * normalizuje (lowercase – 5852A ≡ 5852a; variabilní oddělovače) a tvarem
+     * neodpovídající kusy se přeskočí: {@link MapSquareResolver#resolve} by na
+     * nich hodil IllegalArgumentException a shodil celé vyhledávání. Neznámé,
+     * ale tvarově platné kódy vynechává resolver sám (v mřížce neexistují).
+     * Když se nezresolvuje nic, vrátí prázdné (ne-null) množiny →
+     * addQuadrantsSquaresFilter vygeneruje FALSE (žádné výsledky, nikdy ne
+     * neefektivně nefiltrované hledání).
+     */
+    MapSquareResolver.SquareData getSquareData(SearchController.SearchForm form) {
         if (StringUtils.isBlank(form.quadrant)) {
             return null;
         }
+        String normalized = StringNormalizer.normalizeSpaces(form.quadrant.toLowerCase(Locale.ROOT));
+        String[] definitions = Arrays.stream(normalized.split(QUADRANT_SEPARATORS))
+            .filter(token -> squareRepository.isWildcard(token)
+                || squareRepository.isSquare(token)
+                || squareRepository.isQuadrant(token))
+            .toArray(String[]::new);
         MapSquareResolver resolver = new MapSquareResolver(squareRepository);
-        String[] definitions = form.quadrant.split(";");
         return resolver.resolve(definitions);
     }
 
@@ -837,18 +860,28 @@ public class PageSearchService implements IPageSearchService {
         if (quadrants == null && squares == null) {
             return;
         }
-        boolean are_both = quadrants != null && squares != null;
+        // MapSquareResolver vrací vždy obě množiny nenull – strana bez shody je
+        // prázdná. Prázdnou množinu nesmíme vázat do IN (:ids): Ebean z ní
+        // vyrenderuje „IN ()“, což je SQL syntax error a shodí celé vyhledávání.
+        boolean hasQuadrants = quadrants != null && !quadrants.isEmpty();
+        boolean hasSquares = squares != null && !squares.isEmpty();
+        if (!hasQuadrants && !hasSquares) {
+            // filtr zadán, ale žádná položka neodpovídá mřížce → fail-safe
+            // žádné výsledky (filtr nikdy nesmíme tiše zahodit)
+            whereClause.append(" FALSE AND ");
+            return;
+        }
         whereClause.append(" (");
-        if (quadrants != null) {
+        if (hasQuadrants) {
             List<Integer> quadrantIds = quadrants.stream()
                 .map(QuadrantNew::getId)
                 .collect(Collectors.toList());
             add_polygon_subquery(whereClause, QuadrantNew.QualifiedTableName, parameters.bind("quadrantIds", quadrantIds));
         }
-        if (are_both) {
+        if (hasQuadrants && hasSquares) {
             whereClause.append(" OR ");
         }
-        if (squares != null) {
+        if (hasSquares) {
             List<Integer> squareIds = squares.stream()
                 .map(MapSquareNew::getId)
                 .collect(Collectors.toList());

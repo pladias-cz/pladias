@@ -6,7 +6,9 @@ import models.MapSquareNew;
 import models.QuadrantNew;
 import org.junit.Before;
 import org.junit.Test;
+import repositories.ISquareRepository;
 import service.config.IConfigService;
+import utils.MapSquareResolver;
 import utils.SqlUtils;
 
 import java.sql.Date;
@@ -20,8 +22,10 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -369,6 +373,78 @@ public class PageSearchServiceShould {
         assertEquals(2, boundQuadrantIds.size());
         assertTrue(boundQuadrantIds.containsAll(Arrays.asList(11, 12)));
         assertEquals(Arrays.asList(21), parameters.asMap().get("squareIds"));
+    }
+
+    @Test
+    public void emitOnlyQuadrantExistsWhenSquaresEmpty() throws Exception {
+        Set<QuadrantNew> quadrants = new HashSet<>();
+        quadrants.add(quadrant(11));
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = service.buildWhereClause(null, browserForm(), quadrants, new HashSet<>(), parameters);
+
+        // MapSquareResolver vrací obě množiny vždy nenull – prázdné squares nesmí
+        // vygenerovat druhý EXISTS: prázdný IN () je SQL syntax error a shodí
+        // celé vyhledávání (regrese hlášené z produkčního logu)
+        assertTrue(where.contains("p.id IN (:quadrantIds)"));
+        assertFalse(where.contains("squareIds"));
+        assertFalse(where.contains(" OR "));
+        assertFalse(parameters.asMap().containsKey("squareIds"));
+        assertEquals(Arrays.asList(11), parameters.asMap().get("quadrantIds"));
+    }
+
+    @Test
+    public void emitOnlySquareExistsWhenQuadrantsEmpty() throws Exception {
+        Set<MapSquareNew> squares = new HashSet<>();
+        squares.add(square(21));
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = service.buildWhereClause(null, browserForm(), new HashSet<>(), squares, parameters);
+
+        assertTrue(where.contains("p.id IN (:squareIds)"));
+        assertFalse(where.contains("quadrantIds"));
+        assertFalse(where.contains(" OR "));
+        assertFalse(parameters.asMap().containsKey("quadrantIds"));
+        assertEquals(Arrays.asList(21), parameters.asMap().get("squareIds"));
+    }
+
+    @Test
+    public void yieldFalseConditionWhenNothingResolves() throws Exception {
+        // filtr zadán, ale žádná položka neodpovídá mřížce → fail-safe žádné
+        // výsledky: nikdy prázdné IN () a nikdy tiše zahozený filtr
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = service.buildWhereClause(null, browserForm(), new HashSet<>(), new HashSet<>(), parameters);
+
+        assertTrue(where.contains("FALSE AND"));
+        assertFalse(where.contains("IN ()"));
+        assertTrue(parameters.asMap().isEmpty());
+    }
+
+    @Test
+    public void keepQuadrantFilterInactiveWhenNotFilled() {
+        assertNull(service.getSquareData(browserForm()));
+    }
+
+    @Test
+    public void normalizeQuadrantFilterInput() {
+        ISquareRepository repository = mock(ISquareRepository.class);
+        when(repository.isWildcard(anyString())).thenReturn(false);
+        when(repository.isSquare(anyString())).thenReturn(false);
+        when(repository.isQuadrant(anyString())).thenAnswer(invocation ->
+            "5852a".equals(invocation.getArgument(0)) || "5953b".equals(invocation.getArgument(0)));
+        when(repository.parseQuadrantId("5852a")).thenReturn(quadrant(11));
+        when(repository.parseQuadrantId("5953b")).thenReturn(quadrant(12));
+        PageSearchService resolverService = new PageSearchService(repository, configService);
+
+        SearchController.SearchForm form = browserForm();
+        form.quadrant = "5852A; 5953B , 5852a. CHYBA#";
+
+        // lowercase, variabilní oddělovače, duplicity, neplatný kus přeskočen
+        MapSquareResolver.SquareData data = resolverService.getSquareData(form);
+
+        assertNotNull(data);
+        assertEquals(2, data.quadrants.size());
+        assertTrue(data.squares.isEmpty());
     }
 
     @Test(expected = NumberFormatException.class)

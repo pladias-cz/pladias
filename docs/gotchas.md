@@ -215,6 +215,14 @@ Reset hesla (self-service `/forgotPassword` i sysAdmin tlačítko v UsersTable) 
   store s persist do sessionStorage (+ userId guard proti logout/login ve stejném tabu); viditelnost je
   user setting na backendu (`atlas_advancedsearch_filtersvisible`, JSON pole FilterId, vzor
   useRecordSourceVisibility).
+- **Filtr „mapovací pole“ (`quadrant`) a prázdné `IN ()`**: `MapSquareResolver.resolve` vrací vždy obě množiny
+  (squares i quadrants) **nenull** – strana bez shody je prázdná. `PageSearchService.addQuadrantsSquaresFilter`
+  proto vyhodnocuje aktivitu podle **prázdnoty**, ne nullosti: prázdná množina svázaná do `p.id IN (:ids)`
+  vyrenderuje Ebean jako `IN ()` → SQL syntax error a celé vyhledávání spadne do prázdného výsledku (chyba jen
+  v logu). Vstup normalizuje `getSquareData` (lowercase – 5852A ≡ 5852a; oddělovače `; . , ， mezery`),
+  tvarově neplatné kusy se přeskočí; když se nezresolvuje nic, generuje se `FALSE` → prázdný výsledek, nikdy
+  ne tiše zahozený filtr. Excel import záznamů (`VascularRecordWrapperBuilder`) zůstává přísný (split `;`,
+  neplatný kód = chyba řádku) – normalizace je pouze ve vyhledávací cestě.
 - **Auto-vyhledávání** (bez tlačítka Vyhledat): spouští se s debouncem 200 ms po zavření popoveru chipu
   (mouseleave / klik mimo / Esc), po **potvrzení hodnoty výběrem** (výběr z taxon autocomplete / typeahead,
   přepnutí jakéhokoli checkboxu v popoveru – `onCommit`/`onValueCommitted`, popover zůstává otevřený) nebo po

@@ -758,6 +758,9 @@
     },
     "loadFailed": "Wczytanie danych nie powiodło się.",
     "loading": "Wczytywanie...",
+    "map": {
+      "resetView": "Przywróć domyślny widok mapy"
+    },
     "manager": "Osoba odpowiedzialna",
     "multiValueEdit": {
       "available": "Dostępne do dodania",

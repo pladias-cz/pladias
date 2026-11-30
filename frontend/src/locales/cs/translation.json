@@ -759,6 +759,9 @@
     },
     "loadFailed": "Načtení dat se nezdařilo.",
     "loading": "Načítám...",
+    "map": {
+      "resetView": "Vrátit výchozí zobrazení mapy"
+    },
     "manager": "Odpovědná osoba",
     "multiValueEdit": {
       "available": "Dostupné k přidání",

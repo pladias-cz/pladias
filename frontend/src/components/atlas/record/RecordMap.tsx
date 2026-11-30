@@ -12,6 +12,8 @@ import markerIcon2xRed from '@/assets/markers/marker-icon-2x-red.png';
 import type {RecordPladiasFull} from '@/models/RecordPladiasFull';
 import type {ReverseGeocodingResponse} from '@/models/ReverseGeocoding';
 import AccuracyCircle from '@/components/atlas/mapDetail/AccuracyCircle';
+import {ExtentControl} from '@/core/mapLayers/components/ExtentControl';
+import {MAP_ZOOM_SNAP} from '@/core/mapLayers/components/MapCanvas';
 import {reverseGeocode} from '@/services/recordApi';
 import {logError, logInfo} from '@/services/logger';
 import {useRecordPermissions} from './';
@@ -79,6 +81,9 @@ function MapClickHandler({onLocationSelect, canEdit}: MapClickHandlerProps) {
 // Kruh přesnosti ladí s modrou výplní výchozí Leaflet ikony markeru.
 const ACCURACY_COLOR = '#3388ff';
 
+// Výchozí pohled mapy – zoom při mountu, po návrhu nové polohy i cíl tlačítka „E“.
+const DEFAULT_ZOOM = 13;
+
 const defaultIcon = new Icon({
     iconUrl: markerIcon,
     iconRetinaUrl: markerIcon2x,
@@ -126,7 +131,8 @@ export default function RecordMap({record, onLocationSelectWithGeocode, proposed
                 <div style={{height: '500px', width: '100%'}}>
                     <MapContainer
                         center={center}
-                        zoom={13}
+                        zoom={DEFAULT_ZOOM}
+                        zoomSnap={MAP_ZOOM_SNAP}
                         scrollWheelZoom={true}
                         style={{height: '100%', width: '100%'}}
                     >
@@ -135,6 +141,8 @@ export default function RecordMap({record, onLocationSelectWithGeocode, proposed
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
                         <MapClickHandler onLocationSelect={handleLocationSelect} canEdit={canEdit}/>
+                        {/* návrat na výchozí pohled (tlačítko „E“ pod tlačítky zoomu) */}
+                        <ExtentControl center={center} zoom={DEFAULT_ZOOM}/>
                         {/* Návrh (klik nebo DMS) je jediná vrstva navíc – kreslí se z návrhu, ne z lokálního stavu */}
                         {canEdit && proposedLocation &&
                             <Marker position={proposedLocation.coordinates as LatLngExpression}
@@ -153,7 +161,7 @@ export default function RecordMap({record, onLocationSelectWithGeocode, proposed
                         {proposedLocation && (
                             <ProposalRecenter coordinates={proposedLocation.coordinates}
                                               version={proposedLocation.version}
-                                              zoom={13}/>
+                                              zoom={DEFAULT_ZOOM}/>
                         )}
                     </MapContainer>
                 </div>

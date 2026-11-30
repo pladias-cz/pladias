@@ -397,6 +397,56 @@ SELECTu. V témže dotazu se čte i `year`, jenže `atlas.records` **žádný sl
 tooltipy markerů okolí proto rok neumí; dosadit `r.year` do SELECTu by nebyla oprava,
 ale SQL chyba likvidující celou mapu.
 
+### tlačítko „E“ (extent) musí být leaflet kontrola, ne absolutní div
+
+Návrat mapy na výchozí pohled (`/atlas/mapDetail` i `/atlas/record`) kreslí jediná
+složka `core/mapLayers/components/ExtentControl.tsx`. Používá se jako child mapy
+(potřebuje `useMap`) a cíl návratu jí dá její mapa props – centroid čtverce s
+výchozím zoomem, resp. poloha záznamu/návrhu se zoomem 13. Obal kontroly je skutečná
+`L.Control` přidaná `map.addControl` do stejného rohu jako tlačítka zoomu: leaflet si
+ji tam sám přiloží pod ně, takže odsazení rohu (v mapDetail
+`.leaflet-top.leaflet-left { left: 50px }`), okraje i `pointer-events` pocházejí z
+leaflet.css. Absolutně pozicovaný div (styl `LayerSwitcher`) by ty offsety musel
+duplikovat a rozhodí ho i změna výšky zoom controlu.
+
+Tiché pasti: obal sedí uvnitř mapového kontejneru, proto musí být
+`DomEvent.disableClickPropagation` (bez něj klik na „E“ vyvolá `map.on('click')` –
+na detailu záznamu tak navíc navrhne novou polohu) a `disableScrollPropagation` (kolo
+nad tlačítkem by mapu odzoomovalo). Tlačítko se do obalu kreslí React portálem, jinak
+by se titulek nedal překládat; prázdný obal se drží v `useState`, aby portál i
+kontrola sdílely týž element – měnící se cíl návratu se tak projeví jen v Reactu, bez
+přebudování kontroly.
+
+### výchozí zoom map je kategorie šířky okna, ne jedno číslo
+
+`core/mapLayers/hooks/useResponsiveZoom.ts` (hooky `useMapZoomSize`,
+`useResponsiveZoom`) volí výchozí zoom mapy ze tří kategorií šířky okna: `small` do
+1199 px, `standard` 1200–1599 px, `large` od 1600 px (meze v `ZOOM_SIZE_BREAKPOINTS`).
+Hodnoty má každá mapa vlastní konstantu `ZOOM_BY_SIZE` ve své složce –
+`mapDetail` 11/12/13, `mapMain` 7/8/9, `mapPreview` 6.5/7.5/8.5 (`standard` =
+dřívější pevná hodnota), takže se posuny doladí mapu od mapy. `initialZoom` prop
+zůstává a má přednost; hook se proto volá vždy samostatně a výsledek se teprve pak
+vybírá – `initialZoom ?? useResponsiveZoom(...)` by byl podmíněný hook.
+
+Ladění na čtvrtiny má smysl jen díky `zoomSnap` 0.25: nastavuje ho `MapCanvas`
+(konstanta `MAP_ZOOM_SNAP`, přebitelná propem `zoomSnap`) a `RecordMap`, který
+`MapContainer` zakládá sám. Leaflet by jinak v `Map._limitZoom` stáhl každý zoom na
+celá čísla – hodnota 7.5 náhledu ani čtvrtinové doladění by se nikdy neprojevily
+a pinch či `fitBounds` by skočily na celek. `zoomDelta` zůstává výchozí 1, takže
+tlačítka +/−, dvojité kliknutí i klávesnice mění zoom po celých stupních; kolečko
+počítá svůj krok jako násobek zoomSnapu, proto je o něco jemnější (jedno pootočení ≈
+1,25 stupně místo 2).
+
+Dva chytlavé body: (1) `minZoom` musí jít s kategorií dolů
+(`minZoom={Math.min(MIN_ZOOM, defaultZoom)}`), jinak Leaflet na malém displeji tiše
+vrátí zoom na svoje minimum (v mapDetail 12) a kategorie `small` se nikdy neprojaví;
+(2) `MapContainer` čte `zoom` jen při mountu, takže přejetí do jiné kategorie za běhu
+mapu samo nepřepne – projeví se až novým vykreslením mapy (jiný čtverec/taxon přes
+`mapKey`) nebo tlačítkem „E“, které `setView` volá s aktualními props. Kategorie se
+rozhoduje od šířky *okna* (`matchMedia`), ne od rozměru komponenty – mapy ve sloupci
+(`Col lg/xl`) proto dostanou svůj zvětšený zoom jen přibližně; přesnější by byl
+`ResizeObserver` nad kontejnerem mapy.
+
 ### Komentáře u atlas.record
 Uživatel nemůže svůj komentář editovat aby nedocházelo k nejasnostem s ohledem na to že není verzován. Pouze osobám s vyšším oprváněním je tato možnost o pravena aby mohli např. smazat nevhodné výrazy.
 

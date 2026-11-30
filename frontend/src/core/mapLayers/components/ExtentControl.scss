@@ -1,0 +1,40 @@
+/**
+ * ExtentControl Styles
+ *
+ * Tlačítko „E“ (extent). List používá třídy leaflet kontroly, takže polohování
+ * i pointer-events v rohu mapy dává leaflet.css (`leaflet-control`), rámeček se
+ * stínem `.leaflet-bar`. Tlačítko samo si kreslí vlastní vzhled – rovná se
+ * tlačítkům zoomu z leaflet.css (`.leaflet-bar a`: 26×26 px, na dotyku 30×30 px);
+ * je to `button`, ne `a`, proto se pravidka opakují zde. Vendor CSS se importuje
+ * jen v entry pointu, žádné `@use` leafletu.
+ */
+
+.extent-control {
+    background-color: #fff;
+    border-radius: 4px;
+
+    &__button {
+        display: block;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: #000;
+        font: bold 15px/26px 'Helvetica Neue', Arial, Helvetica, sans-serif;
+        text-align: center;
+        cursor: pointer;
+
+        &:hover,
+        &:focus {
+            background-color: #f4f4f4;
+        }
+    }
+}
+
+.leaflet-touch .extent-control__button {
+    width: 30px;
+    height: 30px;
+    line-height: 30px;
+}

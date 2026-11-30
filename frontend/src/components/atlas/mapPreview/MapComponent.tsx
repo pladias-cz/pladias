@@ -1,8 +1,23 @@
 import type {MapPreviewType} from '@/pages/atlas/MapPreview';
-import {useLayerManager, Layer, MapCanvas} from '@/core/mapLayers';
+import {useLayerManager, Layer, MapCanvas, useResponsiveZoom} from '@/core/mapLayers';
+import type {MapZoomBySize} from '@/core/mapLayers';
 import {useMemo} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {getTaxonMapSettings} from '@/services/atlasApi';
+
+// Map zoom constraints
+const MIN_ZOOM = 6;
+const MAX_ZOOM = 11;
+
+/**
+ * Výchozí zoom náhledu mapy podle šířky okna. `standard` je původní pevná hodnota
+ * 7.5, doladí se jen tady (posun je pro každou mapu vlastní).
+ */
+const ZOOM_BY_SIZE: MapZoomBySize = {
+    small: 7,
+    standard: 7.3,
+    large: 7.7,
+};
 
 interface MapComponentProps {
     type?: MapPreviewType;
@@ -109,7 +124,8 @@ function getVisibilityOverrides(
 
 export function MapComponent({type = 1, taxonId}: MapComponentProps) {
     const center: [number, number] = [49.8, 15.7];
-    const initialZoom = 7.5;
+    // výchozí pohled podle šířky okna (kategorie šířky – ZOOM_BY_SIZE)
+    const defaultZoom = useResponsiveZoom(ZOOM_BY_SIZE);
 
     // nastavení mapy taxonu – bez cache (sekce J), read-only (commonThreshold)
     const {data: mapSettings} = useQuery({
@@ -150,9 +166,9 @@ export function MapComponent({type = 1, taxonId}: MapComponentProps) {
         <div className="h-100 w-100">
             <MapCanvas
                 center={center}
-                zoom={initialZoom}
-                minZoom={6}
-                maxZoom={11}
+                zoom={defaultZoom}
+                minZoom={Math.min(MIN_ZOOM, defaultZoom)}
+                maxZoom={MAX_ZOOM}
                 mapKey={String(taxonId ?? 'no-taxon')}
             >
                 {/* Render layers from registry - encapsulation preserved */}

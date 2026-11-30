@@ -1,13 +1,17 @@
 import {useMemo, useCallback} from 'react';
 import {useNavigate} from 'react-router-dom';
 
-import {useLayerManager, useProjectLayers, MapCanvas, MapLayer, ProjectLayers} from '@/core/mapLayers';
+import {useLayerManager, useProjectLayers, MapCanvas, MapLayer, ProjectLayers, useResponsiveZoom} from '@/core/mapLayers';
+import type {MapZoomBySize} from '@/core/mapLayers';
 import {LayerSwitcher} from '@/core/mapLayers/components/LayerSwitcher';
 import './MapComponent.scss';
 
 interface MapComponentProps {
     mapName?: string;
     center?: [number, number];
+    /**
+     * Přebití výchozího zoomu; bez něj se bere podle šířky okna (`ZOOM_BY_SIZE`).
+     */
     initialZoom?: number;
     taxonId?: number;
 }
@@ -36,13 +40,29 @@ const MAP_MAIN_DEFAULTS: Record<string, boolean> = {
     gbif_quadrants_other: false
 };
 
+/**
+ * Výchozí zoom hlavní mapy podle šířky okna – mapa ČR má na velkém displeji
+ * zabírat stejnou plochu komponenty jako na notebooku. `standard` je původní pevná
+ * hodnota 8, doladí se jen tady (posun je pro každou mapu vlastní).
+ */
+const ZOOM_BY_SIZE: MapZoomBySize = {
+    small: 7,
+    standard: 7.3,
+    large: 7.7,
+};
+
 export function MapComponent({
                                  mapName = 'mapMain',
                                  center = [49.5, 15.7],
-                                 initialZoom = 8,
+                                 initialZoom,
                                  taxonId,
                              }: MapComponentProps) {
     const navigate = useNavigate();
+
+    // Výchozí pohled: kategorie šířky okna, explicitní initialZoom má přednost
+    // (hook se volá bez podmínky, jinak by se měnil počet hooků mezi rendery).
+    const responsiveZoom = useResponsiveZoom(ZOOM_BY_SIZE);
+    const defaultZoom = initialZoom ?? responsiveZoom;
 
     // Get project layers (dynamically loaded based on taxon)
     const {projectLayerIds} = useProjectLayers(mapName, taxonId);
@@ -69,7 +89,7 @@ export function MapComponent({
         <div className="h-100 w-100 position-relative">
             <MapCanvas
                 center={center}
-                zoom={initialZoom}
+                zoom={defaultZoom}
                 mapKey={mapName}
             >
                 {/* Render static layers from registry with visibility subscription */}

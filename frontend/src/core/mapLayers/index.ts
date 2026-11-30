@@ -67,7 +67,8 @@ export {
 } from './store/layerStore';
 
 // Hooks
-export {useLayerManager, useMapLayers, useProjectLayers} from './hooks';
+export {useLayerManager, useMapLayers, useProjectLayers, useMapZoomSize, useResponsiveZoom, ZOOM_SIZE_BREAKPOINTS} from './hooks';
+export type {MapZoomSize, MapZoomBySize} from './hooks';
 
 // Cache
 export {layerCache, LayerCache} from './cache/layerCache';
@@ -77,4 +78,4 @@ export {BaseLayerAdapter} from './factory/adapters';
 export {UniversalLayerAdapter} from './factory/adapters/universalAdapter';
 
 // Components
-export {LayerSwitcher, Layer, SquaresOverlay, ProjectLayers, MapCanvas, MapLayer} from './components';
+export {LayerSwitcher, ExtentControl, Layer, SquaresOverlay, ProjectLayers, MapCanvas, MAP_ZOOM_SNAP, MapLayer} from './components';

@@ -4,7 +4,8 @@ import {useQuery} from '@tanstack/react-query';
 import {getSquareInfo, type SquareValidationStatus, type CurrentSquareInfo} from '@/services/atlasApi';
 import {useNavigate} from 'react-router-dom';
 
-import {useLayerManager, MapCanvas, MapLayer} from '@/core/mapLayers';
+import {useLayerManager, MapCanvas, MapLayer, ExtentControl, useResponsiveZoom} from '@/core/mapLayers';
+import type {MapZoomBySize} from '@/core/mapLayers';
 import {LayerSwitcher} from '@/core/mapLayers/components/LayerSwitcher';
 import './MapComponent.scss';
 
@@ -58,6 +59,9 @@ import PladiasRecordMarkers from './PladiasRecordMarkers';
 
 interface MapComponentProps {
     mapName?: string;
+    /**
+     * Přebití výchozího zoomu; bez něj se bere podle šířky okna (`ZOOM_BY_SIZE`).
+     */
     initialZoom?: number;
     taxonId?: number;
     squareId: string;
@@ -93,6 +97,17 @@ const MAP_MAIN_DEFAULTS: Record<string, boolean> = {
 // Map zoom constraints
 const MIN_ZOOM = 12;
 const MAX_ZOOM = 18;
+
+/**
+ * Výchozí zoom detailu čtverce podle šířky okna – atlasový čtverec má zabírat
+ * stejnou část komponenty na velkém displeji jako na notebooku. `standard` je
+ * původní pevná hodnota 12, doladí se jen tady (posun je pro každou mapu vlastní).
+ */
+const ZOOM_BY_SIZE: MapZoomBySize = {
+    small: 11.3,
+    standard: 11.6,
+    large: 12.2,
+};
 
 // Arrow offset from edge (all arrows positioned equally from edges)
 const ARROW_OFFSET = 15;
@@ -252,7 +267,7 @@ function CurrentSquareIndicator({
 
 export function MapComponent({
                                  mapName = 'mapDetail',
-                                 initialZoom = 12,
+                                 initialZoom,
                                  taxonId,
                                  squareId,
                                  records = {pladias: [], gbif: [], inaturalist: [], cbs: []},
@@ -261,6 +276,12 @@ export function MapComponent({
                                  centerOnRecord,
                              }: MapComponentProps) {
     const mapRef = useRef<L.Map | null>(null);
+
+    // Výchozí pohled: kategorie šířky okna, explicitní initialZoom má přednost.
+    // Hook se volí bez podmínky – `initialZoom ?? useResponsiveZoom(...)` by byl
+    // měnící se počet hooků mezi rendery.
+    const responsiveZoom = useResponsiveZoom(ZOOM_BY_SIZE);
+    const defaultZoom = initialZoom ?? responsiveZoom;
 
     const allLayerIds = useMemo(() => {
         return MAP_MAIN_LAYERS;
@@ -339,8 +360,8 @@ export function MapComponent({
 
             <MapCanvas
                 center={mapCenter}
-                zoom={initialZoom}
-                minZoom={MIN_ZOOM}
+                zoom={defaultZoom}
+                minZoom={Math.min(MIN_ZOOM, defaultZoom)}
                 maxZoom={MAX_ZOOM}
                 mapKey={squareId}
                 mapRef={mapRef}
@@ -348,6 +369,9 @@ export function MapComponent({
                 {mapCenter && maxBounds && (
                     <MapUpdater center={mapCenter} maxBounds={maxBounds}/>
                 )}
+
+                {/* návrat na výchozí pohled čtverce (tlačítko „E“ pod tlačítky zoomu) */}
+                <ExtentControl center={mapCenter} zoom={defaultZoom}/>
 
                 {MAP_MAIN_LAYERS.map(layerId => (
                     <MapLayer

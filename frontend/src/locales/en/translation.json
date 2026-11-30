@@ -759,6 +759,9 @@
     },
     "loadFailed": "Failed to load the data.",
     "loading": "Loading...",
+    "map": {
+      "resetView": "Return to the default map view"
+    },
     "manager": "Responsible person",
     "multiValueEdit": {
       "available": "Available to add",

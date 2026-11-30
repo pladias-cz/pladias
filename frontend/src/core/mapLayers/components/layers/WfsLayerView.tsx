@@ -3,6 +3,10 @@
  *
  * Fetches data from the GeoServer WFS endpoint and renders it as a vector layer.
  * Supports bbox parameter with buffer to reduce reloads on small map movements.
+ * The downloaded area (`fetchedBbox`) is state, not a value read during render:
+ * only that way its change (zoom / pan out of the buffered area) re-runs the
+ * data effect. When it was a ref, `moveend` only removed the layer and data for
+ * the new view were never fetched – points vanished after the first zoom.
  *
  * The component is imperative (returns null): it creates an L.GeoJSON layer directly
  * on the map from the useMap() context, because react-leaflet does not offer a declarative
@@ -14,10 +18,10 @@ import * as L from 'leaflet';
 import {useEffect, useRef, useState, useMemo} from 'react';
 import {fetchWfsGeoJson} from '@/services/mapApi';
 import {createResponseGuard, type ResponseGuard} from '../responseGuard';
-import {logError, logInfo} from '@/services/logger';
+import {logError, logInfo, logWarn} from '@/services/logger';
 import type {LayerParams, WfsStyleOptions} from '../../types';
 import type {GeoServerConfig} from '../../types/serviceConfig';
-import {getBboxWithBuffer, shouldReloadBbox} from './wfsBounds';
+import {getBboxWithBuffer, getViewBbox, isViewOutsideFetchedBbox} from './wfsBounds';
 
 export interface WfsLayerViewProps {
     /** Layer ID from the definition (basis for the pane name) */
@@ -69,17 +73,56 @@ function getRadiusForZoom(styleOptions: WfsStyleOptions | undefined, zoom: numbe
     return radius;
 }
 
+/**
+ * GeoServer odpověď, která odpovídá záznamům (`totalFeatures`/`numberMatched`),
+ * ale `features` jsou prázdné – filtr nesedí s daty (`viewparams`, `cql_filter`).
+ * Bez varování se to navenek tváří jako „taxon nemá žádné nálezy“.
+ */
+function logEmptyResponse(data: GeoJSON.FeatureCollection, url: string, layerId: string): void {
+    const {totalFeatures, numberMatched} = data as GeoJSON.FeatureCollection & {
+        totalFeatures?: number;
+        numberMatched?: number;
+    };
+    const matched = totalFeatures ?? numberMatched ?? 0;
+    if (matched > 0) {
+        logWarn('WFS vrací nula features, ačkoliv dotaz odpovídá záznamům – nesedí filtr', {
+            source: 'WfsLayerView', layerId, matched, url
+        });
+    }
+}
+
+/**
+ * Data, která leží mimo aktuální pohled – geometrie nejsou v souřadnicích,
+ * kterým mapa rozumí. Body se vykreslí, jen jsou nikde.
+ */
+function logDataOutsideView(layer: L.GeoJSON, map: L.Map, data: GeoJSON.FeatureCollection, layerId: string): void {
+    const bounds = layer.getBounds();
+    if (!bounds.isValid() || map.getBounds().intersects(bounds)) {
+        return;
+    }
+
+    const {crs} = data as GeoJSON.FeatureCollection & { crs?: { properties?: { name?: string } } };
+    logWarn('Data WFS vrstvy leží mimo aktuální pohled – souřadnice neodpovídají mapě', {
+        source: 'WfsLayerView', layerId, bounds: bounds.toBBoxString(), crs: crs?.properties?.name
+    });
+}
+
 export function WfsLayerView({id, service, zIndex, wfsStyle, params, visible}: WfsLayerViewProps) {
     const map = useMap();
     const layerRef = useRef<L.GeoJSON | null>(null);
-    const [loaded, setLoaded] = useState(false);
     const visibleRef = useRef(visible);
-    const paramsRef = useRef<LayerParams>(params);
-    const lastBboxRef = useRef<string | null>(null);
     // Stráž nad pozdními odpověďmi: na rozdíl od SquaresOverlay se datový effect
     // přehrává při změně URL (bbox, viewParams TAXON_ID), takže guard musí přežít
     // re-runy efektu – zakládá se tedy lenivě uvnitř efektu.
     const guardRef = useRef<ResponseGuard | null>(null);
+
+    /**
+     * Oblast, pro niž byla data stažena (včetně bufferu), jako **stav**: jen tak
+     * její změna přepočítá `wfsUrl` a přehraje datový efekt. Dokud to byl ref,
+     * `moveend` (který spíná i zoom) způsobil jen `removeLayer` a nový dotaz
+     * nikdy nevzešel – body po prvním zoomu zmizely a už se neobjevily.
+     */
+    const [fetchedBbox, setFetchedBbox] = useState<string | null>(() => getBboxWithBuffer(map));
 
     const config = service.config;
 
@@ -95,78 +138,38 @@ export function WfsLayerView({id, service, zIndex, wfsStyle, params, visible}: W
         }
     }, [visible]);
 
-    // Check if params actually changed (deep comparison)
-    useEffect(() => {
-        const oldParams = paramsRef.current;
-        const newParams = params;
-
-        const oldKeys = Object.keys(oldParams || {});
-        const newKeys = Object.keys(newParams || {});
-
-        // Quick check: different number of keys = different
-        if (oldKeys.length !== newKeys.length) {
-            paramsRef.current = newParams;
-            // Only remove layer if we have one and it's loaded
-            if (layerRef.current && loaded) {
-                map.removeLayer(layerRef.current);
-                layerRef.current = null;
-                setLoaded(false);
-            }
-            return;
-        }
-
-        // Check if all values are the same
-        const paramsChanged = oldKeys.some(key => oldParams[key] !== newParams[key]);
-
-        if (paramsChanged) {
-            paramsRef.current = newParams;
-            // Only remove layer if we have one and it's loaded
-            if (layerRef.current && loaded) {
-                map.removeLayer(layerRef.current);
-                layerRef.current = null;
-                setLoaded(false);
-            }
-        }
-    }, [params, map, loaded]);
-
     // Listen to map moveend events and reload WFS data when bounds change significantly
     useEffect(() => {
         if (!map) return;
 
         const handleMoveEnd = () => {
-            const newBbox = getBboxWithBuffer(map);
-            if (!newBbox) return;
+            const viewBbox = getViewBbox(map);
+            if (!viewBbox) return;
 
-            // Check if bounds changed significantly
-            if (lastBboxRef.current === null || shouldReloadBbox(lastBboxRef.current, newBbox)) {
-                logInfo('Bounds changed significantly, reloading data', {source: 'WfsLayerView'});
-                lastBboxRef.current = newBbox;
-
-                // ZNÁMÝ DLUH: `loaded` není v deps datového efektu, takže se po
-                // posunu mapy sám nepřehraje a data pro nový bbox se nedotáhnou.
-                // (Oprava by přinesla další WFS dotazy – zatím záměrně neřešeno.)
-                // Remove existing layer and trigger reload by updating a state or ref
-                if (layerRef.current && loaded) {
-                    map.removeLayer(layerRef.current);
-                    layerRef.current = null;
-                    setLoaded(false);
-                }
+            // Pohled se stále vejde do stažené oblasti (s bufferem) → nedotahujeme.
+            if (fetchedBbox !== null && !isViewOutsideFetchedBbox(viewBbox, fetchedBbox)) {
+                return;
             }
+
+            const nextBbox = getBboxWithBuffer(map);
+            if (nextBbox === null || nextBbox === fetchedBbox) return;
+
+            logInfo('Pohled vypadl ze stažené oblasti, dotahuji data WFS vrstvy', {source: 'WfsLayerView', layerId: id});
+            setFetchedBbox(nextBbox);
         };
 
         // Use moveend event which fires after drag/zoom ends
         map.on('moveend', handleMoveEnd);
 
-        // Initial bbox setup
-        const initialBbox = getBboxWithBuffer(map);
-        if (initialBbox) {
-            lastBboxRef.current = initialBbox;
-        }
+        // Stejná kontrola i hned po mountu: mezi renderem (počáteční bbox) a efektem
+        // může kontejner dozrát do jiné velikosti – pohled pak přesahuje oblast,
+        // pro niž se data stahovala. Vběhne-li do bufferu, žádný dotaz navíc nevznikne.
+        handleMoveEnd();
 
         return () => {
             map.off('moveend', handleMoveEnd);
         };
-    }, [map, loaded]);
+    }, [map, id, fetchedBbox]);
 
     // Build WFS URL with parameters - memoized to avoid recalculating
     const wfsUrl = useMemo(() => {
@@ -199,10 +202,9 @@ export function WfsLayerView({id, service, zIndex, wfsStyle, params, visible}: W
             }
         }
 
-        // Add bbox parameter if available (with buffer to reduce reloads)
-        const bbox = getBboxWithBuffer(map);
-        if (bbox) {
-            queryParams.bbox = bbox;
+        // Oblast, pro niž se data stahují (buffer už zvážila `moveend` kontrola)
+        if (fetchedBbox) {
+            queryParams.bbox = fetchedBbox;
         }
 
         // Build final URL
@@ -214,8 +216,7 @@ export function WfsLayerView({id, service, zIndex, wfsStyle, params, visible}: W
         });
 
         return url.toString();
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- getBboxWithBuffer čte stav mapy v každém renderu; závislost by přepočítávala URL při každém renderu
-    }, [config, service.baseUrl, params]);
+    }, [config, service.baseUrl, params, fetchedBbox]);
 
     // Fetch and create GeoJSON layer - ONLY depends on wfsUrl and map
     useEffect(() => {
@@ -285,6 +286,8 @@ export function WfsLayerView({id, service, zIndex, wfsStyle, params, visible}: W
 
                 if (data.features && data.features.length > 0) {
                     geoJsonLayer.addData(data);
+                } else {
+                    logEmptyResponse(data, wfsUrl, id);
                 }
 
                 // Apply initial visibility from ref before adding to map
@@ -294,7 +297,7 @@ export function WfsLayerView({id, service, zIndex, wfsStyle, params, visible}: W
 
                 geoJsonLayer.addTo(map);
                 layerRef.current = geoJsonLayer;
-                setLoaded(true);
+                logDataOutsideView(geoJsonLayer, map, data, id);
 
             } catch (error) {
                 // Zrušení kvůli změně parametrů/unmountu není chyba

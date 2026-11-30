@@ -122,13 +122,36 @@ function getVisibilityOverrides(
     return overrides;
 }
 
+/**
+ * Vrstvy, jejichž viditelnost závisí na `commonThreshold` z nastavení mapy taxonu.
+ * Nesmí se montovat (= stahovat) dřív, než nastavení dojde: `Layer` mountuje
+ * líně, takže by se prvním renderem jevily jako viditelné, vystřelily WFS dotaz
+ * a vzápětí by je skryl `getVisibilityOverrides` – výsledek „data přišla, ale na
+ * mapě nic není“.
+ */
+const THRESHOLD_DEPENDENT_LAYERS: ReadonlySet<string> = new Set([
+    'preprint_common',
+    'preprint_common_recent',
+    'preprint_common_historical',
+    'preprint_common_nonherb',
+]);
+
+/**
+ * Vrstva závislá na `commonThreshold` se nesmí objevit, dokud nastavení mapy
+ * nedojde – jinak by si vyzvedla data a hned je skryla (srovnej
+ * `THRESHOLD_DEPENDENT_LAYERS`).
+ */
+function isLayerDeferred(layerId: string, settingsResolved: boolean): boolean {
+    return !settingsResolved && THRESHOLD_DEPENDENT_LAYERS.has(layerId);
+}
+
 export function MapComponent({type = 1, taxonId}: MapComponentProps) {
     const center: [number, number] = [49.8, 15.7];
     // výchozí pohled podle šířky okna (kategorie šířky – ZOOM_BY_SIZE)
     const defaultZoom = useResponsiveZoom(ZOOM_BY_SIZE);
 
     // nastavení mapy taxonu – bez cache (sekce J), read-only (commonThreshold)
-    const {data: mapSettings} = useQuery({
+    const {data: mapSettings, isPending: isSettingsPending} = useQuery({
         queryKey: ['taxonMapSettings', taxonId],
         queryFn: () => getTaxonMapSettings(taxonId!),
         enabled: taxonId !== undefined,
@@ -160,6 +183,10 @@ export function MapComponent({type = 1, taxonId}: MapComponentProps) {
         [taxonId]
     );
 
+    // Nastavení mapy teprve nabíhá → threshold vrstvy ještě nemontovat (ani
+    // nedotazovat). Bez taxonu nastavení nikdy nedorazí, tam nic nečekáme.
+    const settingsResolved = taxonId === undefined || !isSettingsPending;
+
     useLayerManager('previewMap', baseLayers, layerVisibility, layerParams);
 
     return (
@@ -177,7 +204,7 @@ export function MapComponent({type = 1, taxonId}: MapComponentProps) {
                         key={layerId}
                         layerId={layerId}
                         params={layerParams}
-                        visible={layerVisibility[layerId] ?? true}
+                        visible={!isLayerDeferred(layerId, settingsResolved) && (layerVisibility[layerId] ?? true)}
                     />
                 ))}
             </MapCanvas>

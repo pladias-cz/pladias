@@ -5,17 +5,54 @@
  * without React/leaflet DOM and the component itself stays readable.
  *
  * Bbox carries a buffer of ~30 % of the view extent – it reduces the number
- * of WFS reloads when moving the map (reload happens only after crossing
- * a significant-change threshold).
+ * of WFS requests. Reloading is decided by `isViewOutsideFetchedBbox()`: data
+ * are re-fetched only after the current view leaves the area that has already
+ * been downloaded (including its buffer).
  */
 
 import type * as L from 'leaflet';
 
 /**
+ * CRS, v jakém se popisuje `bbox`. Pořadí čtveřice je `west,south,east,north`,
+ * tedy `lon,lat` – na naší instanci GeoServeru takhle dotazy funkční jsou.
+ * `CRS:84` (v `bbox` i jako `srsName`) se naopak otestováno: interní server na
+ * něj nevrátí žádné záznamy, i když data existují. Než se server podaří
+ * přesvědčit, platí domluvená značka `EPSG:4326` + `lon,lat`.
+ */
+const WFS_BBOX_CRS = 'EPSG:4326';
+
+/** `west,south,east,north,<WFS_BBOX_CRS>` – formát `bbox` pro GeoServer. */
+function formatBbox(west: number, south: number, east: number, north: number): string {
+    return `${west.toFixed(6)},${south.toFixed(6)},${east.toFixed(6)},${north.toFixed(6)},${WFS_BBOX_CRS}`;
+}
+
+/** Oříznutí souřadnice na platný rozsah. */
+function clamp(value: number, min: number, max: number): number {
+    return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * bbox aktuálního pohledu mapy **bez bufferu** – slouží jen k porovnání se
+ * staženou oblastí (`isViewOutsideFetchedBbox`), ne jako parametr dotazu.
+ */
+export function getViewBbox(map: L.Map): string | null {
+    const bounds = map.getBounds();
+    if (!bounds) return null;
+
+    const southWest = bounds.getSouthWest();
+    const northEast = bounds.getNorthEast();
+
+    return formatBbox(
+        clamp(southWest.lng, -180, 180), clamp(southWest.lat, -90, 90),
+        clamp(northEast.lng, -180, 180), clamp(northEast.lat, -90, 90)
+    );
+}
+
+/**
  * Calculates bbox with buffer to avoid frequent reloads.
  * Buffer is approximately 30% of the current view extent.
- * Returns the bbox in EPSG:4326 format for GeoServer:
- * minLon,minLat,maxLon,maxLat,CRS:EPSG:4326
+ * Returns the bbox in the format GeoServer expects (see `WFS_BBOX_CRS`):
+ * west,south,east,north  –  tedy lon,lat
  */
 export function getBboxWithBuffer(map: L.Map): string | null {
     const bounds = map.getBounds();
@@ -35,38 +72,41 @@ export function getBboxWithBuffer(map: L.Map): string | null {
     const bufferedLatExtent = latExtent * bufferFactor;
     const bufferedLngExtent = lngExtent * bufferFactor;
 
-    // Calculate buffered bounds
-    const bufferedSouth = latCenter - bufferedLatExtent / 2;
-    const bufferedNorth = latCenter + bufferedLatExtent / 2;
-    const bufferedWest = lngCenter - bufferedLngExtent / 2;
-    const bufferedEast = lngCenter + bufferedLngExtent / 2;
+    // Calculate buffered bounds, clamped to valid lat/lng ranges
+    return formatBbox(
+        clamp(lngCenter - bufferedLngExtent / 2, -180, 180),
+        clamp(latCenter - bufferedLatExtent / 2, -90, 90),
+        clamp(lngCenter + bufferedLngExtent / 2, -180, 180),
+        clamp(latCenter + bufferedLatExtent / 2, -90, 90)
+    );
+}
 
-    // Clamp to valid ranges
-    const clampedSouth = Math.max(-90, Math.min(90, bufferedSouth));
-    const clampedNorth = Math.max(-90, Math.min(90, bufferedNorth));
-    const clampedWest = Math.max(-180, Math.min(180, bufferedWest));
-    const clampedEast = Math.max(-180, Math.min(180, bufferedEast));
-
-    // Return bbox in EPSG:4326 format for GeoServer
-    // Format: minLon,minLat,maxLon,maxLat,CRS:EPSG:4326
-    return `${clampedWest.toFixed(6)},${clampedSouth.toFixed(6)},${clampedEast.toFixed(6)},${clampedNorth.toFixed(6)},EPSG:4326`;
+/** Čtyřice `west,south,east,north` z bboxu ve formátu `formatBbox()`. */
+function parseBbox(bbox: string): [number, number, number, number] | null {
+    const coords = bbox.split(',').slice(0, 4).map(Number);
+    if (coords.length < 4 || coords.some(Number.isNaN)) {
+        return null;
+    }
+    return [coords[0], coords[1], coords[2], coords[3]];
 }
 
 /**
- * Check if bounds have changed significantly enough to warrant a reload.
- * Uses a threshold to avoid reloading on tiny movements.
+ * Vypadl aktuální pohled (`viewBbox`) z už stažené oblasti (`fetchedBbox`,
+ * včetně jejího bufferu)? Dokud se do ní pohled vejde, data dotahovat nemusíme –
+ * přesně proto se buffer stahuje.
+ *
+ * Nezjistitelné vstupy (poškozený formát) vyhodnotíme jako „venku“, ať raději
+ * proběhne dotaz navíc, než by vrstva zůstala neaktuální.
  */
-export function shouldReloadBbox(oldBbox: string, newBbox: string): boolean {
-    const oldCoords = oldBbox.split(',').slice(0, 4).map(Number);
-    const newCoords = newBbox.split(',').slice(0, 4).map(Number);
-
-    // Check if any coordinate changed by more than ~0.1 degrees (~11km)
-    const threshold = 0.1;
-    for (let i = 0; i < 4; i++) {
-        if (Math.abs(newCoords[i] - oldCoords[i]) > threshold) {
-            return true;
-        }
+export function isViewOutsideFetchedBbox(viewBbox: string, fetchedBbox: string): boolean {
+    const view = parseBbox(viewBbox);
+    const fetched = parseBbox(fetchedBbox);
+    if (!view || !fetched) {
+        return true;
     }
 
-    return false;
+    const [west, south, east, north] = view;
+    const [fetchedWest, fetchedSouth, fetchedEast, fetchedNorth] = fetched;
+
+    return west < fetchedWest || south < fetchedSouth || east > fetchedEast || north > fetchedNorth;
 }

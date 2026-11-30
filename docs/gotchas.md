@@ -363,8 +363,27 @@ dvojklik / pravý klik na čtverci“ v `mapMain`:
   vypíná propagaci kliků) sebere ten druhý; druhý klik se navíc pozná podle
   `originalEvent.detail > 1`.
 
-Známý dluh dál platí: `WfsLayerView` nema `loaded` v deps datového efektu, takže obnova
-dat po posunu mapy (bbox) se nespustí.
+- **`bbox` musí být stav, ne ref – jinak vrstva po zoomu zmizí.** Původní
+  `WfsLayerView` po `moveend` (který spíná i zoom) vrstvu jen smazal a data pro
+  nový pohled nikdy nevyžádal: `loaded` nebylo v deps datového efektu a bbox se
+  počítal až při renderu. Nyní je stažená oblast `fetchedBbox` stav, je součástí
+  `wfsUrl`, a tím i deps efektu, který data stahuje; „dotáhnout“ se rozhoduje
+  podle `isViewOutsideFetchedBbox` (pohled vypadl z bufferované oblasti).
+- **`bbox` se posílá jako `west,south,east,north` + `EPSG:4326` a `CRS:84`
+  tam nedávej.** Oficiální osy `EPSG:4326` jsou `lat,lon`, což svádí přepnout na
+  `CRS:84` – na interní instanci GeoServeru to ale bylo otestováno a vrací to
+  nula záznamů (v `bbox` i jako `srsName`), ač data existují. Než se server
+  přesvědčí, je `EPSG:4326` + `lon,lat` domluvená značka, ne tvrzení o osách.
+- **Vrstvy závislé na `commonThreshold` se nesmí mountovat dřív, než dojde
+  nastavení mapy taxonu.** `Layer` mountuje líně, takže první render je mountne
+  jako viditelné (přes `LAYER_DEFAULTS`), WFS dotaz odstartuje a o renderer
+  později je skryje `getVisibilityOverrides` – na síti je vidět 200 s daty, na
+  mapě nic. `MapComponent` v `components/atlas/mapPreview` je proto drží
+  nemonotované, dokud nastavení nedorazí (`THRESHOLD_DEPENDENT_LAYERS`).
+- **Poloměr markerů roste se zoomem, jinak jsou „zmizelé“.** `radiusByZoom`
+  předchozí hodnoty (1 px na zoomu 6, 3 px na zoomu 7) byly na náhledové mapě
+  prakticky neviditelné – na rozdíl od skutečného zmizení vrstvy se pozná podle
+  toho, že `path` prvky v DOM zůstávají a liší se jen `r`.
 
 ### nový zdroj záznamů map detailu (tab/markery)
 

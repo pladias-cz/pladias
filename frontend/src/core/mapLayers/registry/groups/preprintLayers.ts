@@ -12,17 +12,22 @@ import type {LayerDefinition} from '../../types';
 /**
  * Shared radius configuration across zoom levels
  * Change here to update all preprint layers at once
+ *
+ * Náhledové mapy se prohlížejí v rozmezí zoomu 6–11 (`MapComponent` z
+ * `components/atlas/mapPreview`), kde předchozí hodnoty (1 px na zoomu 6, 3 px na
+ * zoomu 7) znamenaly prakticky neviditelné značky – po přiblížení se body tvářily
+ * jako zmizelé. Poloměr teď odpovídá řádově rozměru kvadrantu (zoom 7 ≈ 1 km/px).
  */
 const DEFAULT_RADIUS_BY_ZOOM = {
     1: 1,
     6: 1,
     7: 3,
     8: 6,
-    9: 10,
-    10: 20,
-    11: 40,
-    12: 60,
-    13: 100, // zoom 13+: 12px radius
+    9: 12,
+    10: 24,
+    11: 30,
+    12: 44,
+    13: 54, // zoom 13+: 12px radius
 } as const;
 
 /**
@@ -121,16 +126,6 @@ export const PREPRINT_LAYERS: LayerDefinition[] = [
         zIndex: 6,
         fillColor: '#0000dd',
         strokeColor: '#1111dd',
-        fillOpacity: 1,
-    }),
-    createPreprintLayer({
-        id: 'preprint_common_recent',
-        title: 'Preprint Threshold Recent',
-        typeName: 'public:preprint_common_recent',
-        description: 'Common recent threshold quadrants from PLADIAS database',
-        zIndex: 6,
-        fillColor: '#111111',
-        strokeColor: '#111111',
         fillOpacity: 1,
     }),
     createPreprintLayer({

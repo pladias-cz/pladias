@@ -1,6 +1,10 @@
 import {describe, it, expect} from 'vitest';
 import * as L from 'leaflet';
-import {getBboxWithBuffer, shouldReloadBbox} from './wfsBounds';
+import {
+    getBboxWithBuffer,
+    getViewBbox,
+    isViewOutsideFetchedBbox,
+} from './wfsBounds';
 
 /** Mapa s pevnými hranicemi – netřeba reálné DOM/leaflet rozhraní */
 function mapWithBounds(west: number, south: number, east: number, north: number): L.Map {
@@ -21,20 +25,43 @@ describe('getBboxWithBuffer', () => {
     });
 });
 
-describe('shouldReloadBbox', () => {
-    const base = '13.350000,49.350000,14.650000,50.650000,EPSG:4326';
+describe('formát bboxu', () => {
+    it('zůstává lon,lat s EPSG:4326 – CRS:84 interní GeoServer nezvládá (vrací 0 záznamů)', () => {
+        // Záměrně regresní pojistka: oficiální osy EPSG:4326 jsou lat,lon a svádí to
+        // přepnout na CRS:84. Na naší instanci to ale znamená prázdné odpovědi, takže
+        // bbox posíláme dál jako west,south,east,north + EPSG:4326.
+        expect(getBboxWithBuffer(mapWithBounds(13.5, 49.5, 14.5, 50.5))).toMatch(/,EPSG:4326$/);
+    });
+});
 
-    it('vrátí false pro identický bbox', () => {
-        expect(shouldReloadBbox(base, base)).toBe(false);
+describe('getViewBbox', () => {
+    it('vrátí pohled bez bufferu', () => {
+        expect(getViewBbox(mapWithBounds(13.5, 49.5, 14.5, 50.5)))
+            .toBe('13.500000,49.500000,14.500000,50.500000,EPSG:4326');
+    });
+});
+
+describe('isViewOutsideFetchedBbox', () => {
+    const fetched = '13.350000,49.350000,14.650000,50.650000,EPSG:4326';
+
+    it('vrátí false pro pohled uvnitř stažené oblasti', () => {
+        expect(isViewOutsideFetchedBbox('13.500000,49.500000,14.500000,50.500000,EPSG:4326', fetched)).toBe(false);
     });
 
-    it('vrátí false pro posun pod prahem (~0.1°)', () => {
-        const shifted = '13.400000,49.350000,14.650000,50.650000,EPSG:4326';
-        expect(shouldReloadBbox(base, shifted)).toBe(false);
+    it('vrátí false pro totožnou oblast', () => {
+        expect(isViewOutsideFetchedBbox(fetched, fetched)).toBe(false);
     });
 
-    it('vrátí true pro posun nad prahem', () => {
-        const shifted = '13.500000,49.350000,14.650000,50.650000,EPSG:4326';
-        expect(shouldReloadBbox(base, shifted)).toBe(true);
+    it('vrátí true, jakmile pohled překročí kteroukoli hranici stažené oblasti', () => {
+        // Buffer je vyčerpaný a stačí malý posun ven – to je signál k dotahu dat.
+        expect(isViewOutsideFetchedBbox('13.500000,49.500000,14.700000,50.500000,EPSG:4326', fetched)).toBe(true);
+        expect(isViewOutsideFetchedBbox('13.300000,49.500000,14.500000,50.500000,EPSG:4326', fetched)).toBe(true);
+        expect(isViewOutsideFetchedBbox('13.500000,49.200000,14.500000,50.500000,EPSG:4326', fetched)).toBe(true);
+        expect(isViewOutsideFetchedBbox('13.500000,49.500000,14.500000,50.800000,EPSG:4326', fetched)).toBe(true);
+    });
+
+    it('vrátí true na neparselní vstupy (raději dotaz navíc)', () => {
+        expect(isViewOutsideFetchedBbox('nesmysl', fetched)).toBe(true);
+        expect(isViewOutsideFetchedBbox('13.5,49.5,14.5,50.5,EPSG:4326', '')).toBe(true);
     });
 });

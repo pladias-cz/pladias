@@ -321,6 +321,7 @@ public class SearchController extends ControllerBase {
         public String foreignId;
         public String pladiasId;
         public Integer buffer;
+        public Integer maxBuffer;
         public String sortBy;
         public String sortOrder;
         /** Dashboard agregace (comma-separated id) – samotné vyhledávání pole ignoruje. */
@@ -656,6 +657,7 @@ public class SearchController extends ControllerBase {
                 || minYear != null
                 || maxYear != null
                 || buffer != null
+                || maxBuffer != null
                 || dateFromImported != null
                 || dateToImported != null
                 || dateFromLastEdit != null
@@ -673,6 +675,14 @@ public class SearchController extends ControllerBase {
 
         public void setBuffer(Integer buffer) {
             this.buffer = buffer;
+        }
+
+        public Integer getMaxBuffer() {
+            return maxBuffer;
+        }
+
+        public void setMaxBuffer(Integer maxBuffer) {
+            this.maxBuffer = maxBuffer;
         }
 
         public Date getDateFromImported() {

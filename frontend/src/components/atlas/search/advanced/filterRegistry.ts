@@ -169,6 +169,15 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         payloadKeys: ['buffer'],
     },
     {
+        id: 'maxBuffer',
+        category: 'locality',
+        labelKey: 'atlas.search.form.labels.maxBuffer',
+        titleKey: 'atlas.search.form.titles.maxBuffer',
+        placeholderKey: 'atlas.search.form.placeholders.maxBuffer',
+        kind: 'number',
+        payloadKeys: ['maxBuffer'],
+    },
+    {
         id: 'polygon',
         category: 'locality',
         labelKey: 'atlas.advancedSearch.filters.polygon',

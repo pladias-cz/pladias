@@ -776,6 +776,10 @@ public class PageSearchService implements IPageSearchService {
             String param = parameters.bind("buffer", form.buffer);
             whereClause.append(" gps_coords_precision >= ").append(param).append(" AND ");
         }
+        if (form.maxBuffer != null) {
+            String param = parameters.bind("maxBuffer", form.maxBuffer);
+            whereClause.append(" gps_coords_precision <= ").append(param).append(" AND ");
+        }
         if (form.projects.length > 0) {
             String param = parameters.bind("projectIds", Arrays.asList(form.projects));
             whereClause.append(" R.project_id IN (").append(param).append(") AND ");

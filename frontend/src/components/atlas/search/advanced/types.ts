@@ -34,6 +34,7 @@ export type FilterId =
     | 'polygon'
     | 'noMapSquare'
     | 'buffer'
+    | 'maxBuffer'
     | 'phytochorion'
     | 'comment'
     | 'appComment'

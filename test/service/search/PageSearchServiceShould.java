@@ -276,6 +276,7 @@ public class PageSearchServiceShould {
         form.phytochorion = 5;
         form.committerId = 7;
         form.buffer = 10;
+        form.maxBuffer = 20;
         form.license = 3;
         form.validationStatus = "2";
         form.projects = new Integer[]{1, 2};
@@ -288,6 +289,7 @@ public class PageSearchServiceShould {
         assertTrue(where.contains("R.phytochorion_id = :phytochorion"));
         assertTrue(where.contains("B.committer_id = :committerId"));
         assertTrue(where.contains("gps_coords_precision >= :buffer"));
+        assertTrue(where.contains("gps_coords_precision <= :maxBuffer"));
         assertTrue(where.contains("R.license_id = :licenseId"));
         assertTrue(where.contains("R.validation_status =:validationStatus"));
         assertTrue(where.contains("R.project_id IN (:projectIds)"));
@@ -297,6 +299,7 @@ public class PageSearchServiceShould {
         assertEquals(5, parameters.asMap().get("phytochorion"));
         assertEquals(7, parameters.asMap().get("committerId"));
         assertEquals(10, parameters.asMap().get("buffer"));
+        assertEquals(20, parameters.asMap().get("maxBuffer"));
         assertEquals(3, parameters.asMap().get("licenseId"));
         assertEquals(2, parameters.asMap().get("validationStatus"));
         assertEquals(Arrays.asList(1, 2), parameters.asMap().get("projectIds"));

@@ -10,6 +10,7 @@ import {createTaxaImportableProvider} from '@/components/autocomplete/TaxaImport
 import {readCsrfToken} from '@/services/apiClient';
 import {useNavigate} from 'react-router-dom';
 import type {TaxonId} from '@/models/TaxonId';
+import './MainMenu.scss';
 
 interface ActiveDropdownProps {
     title: string;
@@ -146,12 +147,12 @@ const MainMenu = React.forwardRef<HTMLDivElement>(function MainMenu(_props, ref)
                     </Nav>
                     {hasAtlasModule && (
                         <>
-                            <Form className="me-auto">
+                            <Form className="me-auto main-menu__search-field main-menu__search-field--taxon">
                                 <Autocomplete<TaxonId>
                                     provider={createTaxaImportableProvider(t('menu.forms.taxonPlaceholder'))}
                                     cacheKey={0} onSelect={handleTaxonSelect}/>
                             </Form>
-                            <Form className="me-auto">
+                            <Form className="me-auto main-menu__search-field">
                                 <FormControl
                                     type="text"
                                     placeholder={t('menu.forms.recordPlaceholder')}

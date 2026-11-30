@@ -1,0 +1,33 @@
+/**
+ * Vyhledávací pole v hlavním menu.
+ *
+ */
+.main-menu {
+    // Základ šířky (ne `width`) → šířka se neodvozuje od obsahu inputu, ale
+    // položka se stále umí smrknout; `min-width: 0` to povoluje i pod
+    // min-content mez, aby menu nikdy nevyteklo ze stránky.
+    &__search-field {
+        @media (min-width: 768px) {
+            flex: 0 1 clamp(9rem, 13vw, 13rem);
+            min-width: 0;
+
+            .form-control {
+                width: 100%;
+            }
+        }
+    }
+
+    // Taxon: na velkém displeji široké (dlouhá latinská jména včetně autorů),
+    // na malém se zmenší samo; návrhy v nabídce se zalamují, aby byl vidět
+    // celý název i na úzkém poli.
+    &__search-field--taxon {
+        @media (min-width: 768px) {
+            flex-basis: clamp(10rem, 24vw, 24rem);
+
+            .rbt-menu > .dropdown-item {
+                white-space: normal;
+                overflow-wrap: break-word;
+            }
+        }
+    }
+}

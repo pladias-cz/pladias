@@ -1,12 +1,28 @@
 import {useState} from 'react';
 import {Card, Spinner} from 'react-bootstrap';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
+import {
+    DndContext,
+    KeyboardSensor,
+    PointerSensor,
+    closestCenter,
+    useSensor,
+    useSensors,
+    type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+    SortableContext,
+    sortableKeyboardCoordinates,
+    verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {restrictToVerticalAxis} from '@dnd-kit/modifiers';
 import {type Taxon} from '@/models/Taxon';
 import {useTranslation} from 'react-i18next';
-import {Link} from 'react-router-dom';
 import {getTaxonFirstChildren, moveTaxonBeforeSibling} from '@/services/taxonApi';
 import {notifyApiError} from '@/stores/notificationStore';
 import {useQueryErrorNotify} from '@/query/useQueryErrorNotify';
+import {moveBefore} from '@/components/taxonAdmin/taxonOrdering';
+import SortableChildRow from '@/components/taxonAdmin/SortableChildRow';
 
 interface Props {
     taxon: Taxon;
@@ -23,40 +39,34 @@ export default function ChildrenOrderingCard({taxon}: Props) {
     });
     useQueryErrorNotify(error, t('taxon.ordering.loadFailed'));
 
-    const [draggedId, setDraggedId] = useState<number | null>(null);
-    const [hoveredId, setHoveredId] = useState<number | null>(null);
     const [isUpdating, setIsUpdating] = useState(false);
 
     /** optimistický zápis pořadí potomků přímo do query cache */
     const setChildren = (next: Taxon[]) =>
         queryClient.setQueryData<Taxon[]>(['taxonChildren', taxon.id], next);
 
-    function handleDragStart(id: number) {
-        if (isUpdating) return;
-        setDraggedId(id);
-    }
+    const sensors = useSensors(
+        useSensor(PointerSensor),
+        useSensor(KeyboardSensor, {coordinateGetter: sortableKeyboardCoordinates}),
+    );
 
-    async function handleDrop(targetId: number) {
-        if (draggedId == null || draggedId === targetId || isUpdating) return;
+    async function handleDragEnd({active, over}: DragEndEvent) {
+        if (!over || active.id === over.id || isUpdating) return;
+        const draggedId = active.id as number;
+        const targetId = over.id as number;
+        const prev = children;
 
-        // optimistický reorder v UI
-        const dragged = children.find(c => c.id === draggedId)!;
-        const filtered = children.filter(c => c.id !== draggedId);
-        const targetIndex = filtered.findIndex(c => c.id === targetId);
-        filtered.splice(targetIndex, 0, dragged);
-
-        setChildren(filtered);
-        setHoveredId(null);
+        // optimisticky: vlož tažený před cíl (shodné s moveTaxonBeforeSibling)
+        setChildren(moveBefore(prev, draggedId, targetId, (c) => c.id));
         setIsUpdating(true);
 
         try {
             await moveTaxonBeforeSibling(draggedId, targetId);
         } catch (e) {
-            setChildren(children); // rollback
+            setChildren(prev); // rollback
             notifyApiError(e, t('taxon.ordering.reorderFailed'));
         } finally {
             setIsUpdating(false);
-            setDraggedId(null);
         }
     }
 
@@ -68,50 +78,21 @@ export default function ChildrenOrderingCard({taxon}: Props) {
             </Card.Header>
 
             <Card.Body>
-                {children.map((c) => (
-                    <div key={c.id} style={{position: 'relative'}}>
-                        {/* indikátor kam padne */}
-                        {hoveredId === c.id && (
-                            <div
-                                style={{
-                                    position: 'absolute',
-                                    top: 0,
-                                    left: 0,
-                                    right: 0,
-                                    height: 4,
-                                    backgroundColor: 'blue',
-                                    zIndex: 10,
-                                }}
-                            />
-                        )}
-
-                        <div
-                            draggable={!isUpdating}
-                            onDragStart={() => handleDragStart(c.id)}
-                            onDragOver={(e) => {
-                                e.preventDefault();
-                                if (!isUpdating && draggedId !== c.id) setHoveredId(c.id);
-                            }}
-                            onDragLeave={() => setHoveredId(null)}
-                            onDrop={() => handleDrop(c.id)}
-                            className={`p-2 mb-1 border rounded d-flex align-items-center gap-2 ${
-                                draggedId === c.id ? 'bg-light' : ''
-                            }`}
-                            style={{cursor: isUpdating ? 'not-allowed' : 'move'}}
-                        >
-                            {/* odkaz na detail */}
-                            <Link
-                                to={`/user/taxaAdministration/${c.id}`}
-                                onMouseDown={(e) => e.stopPropagation()} // 🔑 zabrání drag startu
-                                onDragStart={(e) => e.preventDefault()} // 🔑 zabrání přetažení linku
-                                className="text-decoration-none"
-                            >
-                                {c.nameLat}
-                            </Link>
-                        </div>
-
-                    </div>
-                ))}
+                <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    modifiers={[restrictToVerticalAxis]}
+                    onDragEnd={handleDragEnd}
+                >
+                    <SortableContext
+                        items={children.map((c) => c.id)}
+                        strategy={verticalListSortingStrategy}
+                    >
+                        {children.map((c) => (
+                            <SortableChildRow key={c.id} child={c} disabled={isUpdating}/>
+                        ))}
+                    </SortableContext>
+                </DndContext>
             </Card.Body>
         </Card>
     );

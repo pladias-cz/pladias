@@ -74,7 +74,7 @@ export function createTaxaColumns(
                 cellRenderer: (_value, row) => (
                     <>
                         <i>
-                            <a href={`/atlas/map?taxonId=${row.taxonId}`}>
+                            <a href={`/atlas/mapMain/${row.taxonId}`}>
                                 <i>{row.taxonNameLat}</i>
                             </a>
                         </i>

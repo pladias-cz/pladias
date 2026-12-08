@@ -22,8 +22,9 @@ import java.util.Set;
  * <ul>
  *   <li>{@link #canEditCommonFields} – běžná pole záznamu (lokalita, souřadnice, zdroj, ...); platí i pro
  *       revizory nadřazených taxonů a správce projektů (zrcadlí historické {@code Record.isUserElligibleToEditCommonFields}),</li>
- *   <li>{@link #canEditValidationFields} – validační (semaforová) pole; pouze mapAdmin, bulkEditor a přímý revizor taxonu
- *       (zrcadlí historické {@code RecordsService.isElligibleForRecordValidation}),</li>
+ *   <li>{@link #canEditValidationFields} – validační (semaforová) pole; mapAdmin, bulkEditor a revizor taxonu
+ *       záznamu (přímého i nadřazeného). Oproti historické {@code RecordsService.isElligibleForRecordValidation}
+ *       (pouze přímý revizor) je právo rozšířeno i na revizora nadřazeného taxonu,</li>
  *   <li>{@link #canResolveComments} – řešení komentářů (zrcadlí historické {@code Record.isUserElligibleToEditEverything}).</li>
  * </ul>
  * Instance se vytváří jednou pro daného uživatele ({@link #forUser}, 1–2 dotazy: revidované taxony a spravované projekty)
@@ -259,10 +260,11 @@ public final class RecordEditPermissions {
 
     /**
      * Uživatel smí editovat validační (semaforová) pole – validace, originalita, herbář, include-in-map
-     * (historické RecordsService.isElligibleForRecordValidation): mapAdmin, bulkEditor, přímý revizor taxonu.
+     * (historické RecordsService.isElligibleForRecordValidation, rozšířeno o revizora nadřazeného taxonu):
+     * mapAdmin, bulkEditor, revizor taxonu záznamu (přímý i nadřazený).
      */
     public boolean isElligibleForRecordValidation(RecordView record) {
-        return mapAdmin || bulkEditor || isSupervisorOf(record.taxonId());
+        return mapAdmin || bulkEditor || isSupervisorOfAncestorTaxon(record);
     }
 
     // ==================== Internals ====================

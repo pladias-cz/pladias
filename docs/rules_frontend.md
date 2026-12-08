@@ -115,6 +115,8 @@ Komponenty v `PladiasRecordsTable` (používané v mapDetail, mapMain i search):
 
 Vše probíhá přes hook `useRecordQuickUpdates` – optimistická změna, PATCH s timestampem, po úspěchu převzetí nového timestampu a (u validace/originality) refetch `GET /atlas/record/:recordId/mapFields`, aby UI zachytilo kaskádové změny (např. vynulování `included_in_map`). Toto chování kopíruje kaskády definované na backendu. Odpověď `mapFields` nese `canEditCommonFields`/`canEditValidationFields` počítané stejnou službou `RecordEditPermissions` jako detail záznamu, takže se práva po refetchi nemění.
 
+- **Kdo smí (flag `canEditValidationFields`):** mapAdmin, bulk editor a revizor taxonu záznamu – **přímý i nadřazený** (intervalová kontrola přes nested set `left`/`right` v `RecordEditPermissions.isElligibleForRecordValidation`). Revizor nadřazeného taxonu tedy v mapDetailu semaforovou tabulku ovládá stejně jako mapAdmin; správcové projektu ani autor/committer dávky právo na semafor nemají. FE si právo neodvozuje lokálně – `user.isSupervisorOfTaxon()` (přímý seznam `supervisedTaxonIds` z `/api/react/config`) se pro tato pole nepoužívá.
+
 ---
 
 ## Vyhledávání a hromadná editace (BulkEdit)

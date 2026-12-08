@@ -44,7 +44,7 @@ Tento dokument popisuje chování aplikace při editaci dat v databázi. Jsou zd
   - autor nebo committer batche, pokud je `validationStatus == Unprocessed`, **NEBO**
   - bulk editor (`UserUtils.isBulkEditor` – speciální uživatel `user.BulkImporter`; smí editovat všechna pole záznamů, ale nesdílí žádné další mapAdmin kompetence), **NEBO**
   - `isUserElligibleToEditEverything(currentUser)` vrátí `true` (mapAdmin, revizor taxonu nebo jeho nadřazených taxonů, správce projektu záznamu)
-- Pro validační pole (`VALIDATION_STATUS`, `ORIGINALITY_STATUS`, `HERBARIUM_QUALITY`, `INCLUDED_IN_MAP`, `ENVIRONMENT`, `DETREV`, `REMARK_EXCERPTION`, `REMARK_OTHER`, `REMARK_DOUBT`) se **v service** (`RecordsService.editField`) ještě jednou kontroluje `canEditValidationFields` (historicky `isElligibleForRecordValidation`) – mapAdmin, bulk editor nebo **přímý** revizor taxonu
+- Pro validační pole (`VALIDATION_STATUS`, `ORIGINALITY_STATUS`, `HERBARIUM_QUALITY`, `INCLUDED_IN_MAP`, `ENVIRONMENT`, `DETREV`, `REMARK_EXCERPTION`, `REMARK_OTHER`, `REMARK_DOUBT`) se **v service** (`RecordsService.editField`) ještě jednou kontroluje `canEditValidationFields` (historicky `isElligibleForRecordValidation`) – mapAdmin, bulk editor nebo revizor taxonu záznamu (přímý i nadřazený). Oproti historické úpravě (pouze přímý revizor) právo platí i pro revizora nadřazeného taxonu – kontrola se opírá o intervalovou operaci nad nested set (`taxon.left`/`taxon.right`), takže je shodná s `isUserElligibleToEditEverything` kromě správce projektu a autora/committera dávky.
 
 > ☝️ Jednotným zdrojem všech tří pravidel editace záznamů je od refaktoru služba `RecordEditPermissions` (`app/service/records/RecordEditPermissions.java`) – metody `canEditCommonFields` / `canEditValidationFields` / `canResolveComments`. Tatáž služba počítá i flagy `canEditCommonFields`, `canEditValidationFields` a `canResolveComments` v GET odpovědích (`RecordPladiasDto`, `RecordPladiasFullDto`, `RecordMapFieldsDto`, výsledky vyhledávání), takže DTO flagy zrcadlí kontroly write endpointů 1:1.
 
@@ -688,7 +688,7 @@ Třída `SynonymController` je anotována `@Security.Authenticated(AuthorizedAsT
 | `isTraitAdmin()` | Administrátor vlastností | Záloha měření, import/mazání vlastností, exporty (též `supervises(feature)`) |
 | `isBiblioAdmin()` | Administrátor bibliografie | Správa bibliografických záznamů |
 | `asyncImporter` (role `asyncImporter`, konfigurace `AsyncImportersEmail`) | Asynchronní importér | Zobrazuje položku menu CSV importu (`/atlas/importCSV`); samotný endpoint `/import/csv` hlídá jen `canContributeInto(project)` |
-| `supervisedTaxons` | Revizor taxonů | Editace a validace záznamů přiřazených (a podřazených) taxonů |
+| `supervisedTaxons` | Revizor taxonů | Editace a validace (vč. semaforu) záznamů přiřazených (a podřazených) taxonů |
 | `contributionProjects` | Přispěvatel projektu | Import dat do projektu, editace vlastních neimportovaných záznamů |
 | master admin / bulk importer | Speciální uživatelé | `UserUtils.getMasterAdmin()` (např. mazání asociací komentářů), `UserUtils.getBulkImporter()` (hromadné editace záznamů) |
 

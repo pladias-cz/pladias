@@ -141,6 +141,13 @@ Reset hesla (self-service `/forgotPassword` i sysAdmin tlačítko v UsersTable) 
 - User roles arrive as `roles: string[]` from `GET /api/react/config` (backend enum
   `models.UserRole`); the FE `User` model exposes `hasRole()` with `isMapAdmin`-style getters
   as aliases.
+- Semaforová pole (`VALIDATION_STATUS`, `ORIGINALITY_STATUS`, `HERBARIUM_QUALITY`,
+  `INCLUDED_IN_MAP`, `ENVIRONMENT`, `DETREV`, `REMARK_*`) řídí flag záznamu
+  `canEditValidationFields`; smí je měnit mapAdmin, bulkEditor a revizor taxonu záznamu
+  **přímého i nadřazeného** (intervalová operace nad nested set `taxon.left`/`taxon.right` v
+  `RecordEditPermissions.isElligibleForRecordValidation`). Proto je nikdy negatujte
+  `user.supervisedTaxonIds` z `/api/react/config` – ten obsahuje jen přímé revizory a
+  revizor nadřazeného taxonu by přišel o právo, které mu server přiznává (a naopak).
 
 ---
 

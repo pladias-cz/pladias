@@ -267,6 +267,28 @@ Supported types:
 
 For read-only fields (no edit permission), render as simple text with labels.
 
+### UI Labels From Code Registries (i18n)
+
+Texty, které vidí uživatel a které vznikají v FE registrech (mapové vrstvy
+`core/mapLayers`, filtry `advancedSearchFilters`…), se v registru **nikdy
+neukládají jako hotový řetězec** – registr drží jen `id` a titulek se
+překládá z i18n:
+
+- Statické, neměnné texty (třeba filtry): `titleKey`/`labelKey` v definici,
+  v kóde `t(def.labelKey as never)` – typované i18n zná jen literály,
+  přetypování je záměrné.
+- Odvozené klíče (mapové vrstvy): klíč se skládá z `id`
+  (`layerTitleKey(id)` = `atlas.layers.layer.<id>`, viz
+  `core/mapLayers/registry/layerLabels.ts`), takže registr zůstává bez
+  řetězců a bez ručního psaní klíčů.
+- Překladač je čistá funkce bez Reactu s fallback řetězcem:
+  překlad → `title` definice → `id` (nesmí vzniknout prázdný popisek).
+- Skládané klíče musí audit znát: prefix se přidá do
+  `DYNAMIC_KEY_PREFIXES` ve `scripts/check-i18n.mjs` a existence klíčů v cs
+  se hlídá sanity testem registru (`layerLabels.test.ts`,
+  `advancedSearchRequest.test.ts`) – bez něj by chybějící překlad spolehlivě
+  propadl na fallback a tvářil se jako „přeloženo“.
+
 ---
 
 ## Git Workflow

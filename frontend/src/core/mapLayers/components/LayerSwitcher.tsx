@@ -21,6 +21,7 @@
 import {useState, useCallback, useMemo, type FocusEvent} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useLayerManager, type LayerDefinition, layerGroups, getLayerDefinition, useLayerStore} from '../index';
+import {getGroupDescription, getGroupTitle, getLayerTitle, groupTitleKey} from '../registry/layerLabels';
 
 interface LayerSwitcherProps {
     mapName: string;
@@ -30,6 +31,9 @@ interface LayerSwitcherProps {
 
 interface LayerGroupItem {
     id: string;
+    /** i18n klíč názvu skupiny (překlopí se při renderu – živá změna jazyka). */
+    titleKey: string;
+    /** Fallback název (bez překladu). */
     title: string;
     description?: string;
     children: LayerDefinition[];
@@ -133,13 +137,16 @@ export function LayerSwitcher({mapName, layerIds, defaultVisibility}: LayerSwitc
             groupsMap.set(groupId, existing);
         }
 
-        // Build final group items with metadata from layerGroups
+        // Build final group items with metadata from layerGroups. Název se
+        // nepřekládá tady – groupItems memo by bez jazyka v deps drželo starý
+        // překlad; titulek se překládá až při renderu (getGroupTitle).
         return Array.from(groupsMap.entries())
             .map(([id, children]) => {
                 const group = layerGroups.find(g => g.id === id);
                 return {
                     id,
                     title: group?.title || id,
+                    titleKey: group?.titleKey ?? groupTitleKey(id),
                     description: group?.description,
                     children,
                     mutuallyExclusive: group?.mutuallyExclusive ?? false,
@@ -176,6 +183,9 @@ export function LayerSwitcher({mapName, layerIds, defaultVisibility}: LayerSwitc
 
     const renderLayerItem = (layer: LayerDefinition, groupId: string, isMutuallyExclusive: boolean = false) => {
         const isVisible = layerManager.isLayerVisible(layer.id);
+        // název se překládá až při renderu – změna jazyka (changeLanguage)
+        // přepne i název vrstvy bez reloadu
+        const layerTitle = getLayerTitle(layer, t);
 
         return (
             <label
@@ -189,8 +199,8 @@ export function LayerSwitcher({mapName, layerIds, defaultVisibility}: LayerSwitc
                     checked={isVisible}
                     onChange={() => handleLayerToggle(layer.id)}
                 />
-                <span className="layer-switcher__layer-title" title={layer.title}>
-                    {layer.title}
+                <span className="layer-switcher__layer-title" title={layerTitle}>
+                    {layerTitle}
                 </span>
             </label>
         );
@@ -199,6 +209,9 @@ export function LayerSwitcher({mapName, layerIds, defaultVisibility}: LayerSwitc
     const renderGroupItem = (group: LayerGroupItem) => {
         const isOpen = openGroups[group.id] ?? group.defaultExpanded ?? false;
         if (group.children.length === 0) return null;
+
+        const groupTitle = getGroupTitle(group, t);
+        const groupDescription = getGroupDescription(group, t) ?? groupTitle;
 
         // Skupina s alespoň jednou zapnutou vrstvou je zvýrazněná barvou
         // (obdoba ExportTraitList).
@@ -215,10 +228,10 @@ export function LayerSwitcher({mapName, layerIds, defaultVisibility}: LayerSwitc
                         className={`layer-switcher__group-header${hasActiveLayer ? ' layer-switcher__group-header--selected' : ''}`}
                         onClick={() => toggleGroup(group.id)}
                         aria-expanded={isOpen}
-                        title={group.description ?? group.title}
+                        title={groupDescription}
                     >
                         <i className="bi bi-chevron-right layer-switcher__chevron" aria-hidden="true"></i>
-                        <span className="layer-switcher__group-title">{group.title}</span>
+                        <span className="layer-switcher__group-title">{groupTitle}</span>
                     </button>
                     {group.bulkToggle && (
                         <input

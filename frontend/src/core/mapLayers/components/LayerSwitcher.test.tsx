@@ -60,20 +60,20 @@ describe('LayerSwitcher', () => {
 
         await user.hover(toggle);
         expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        // skupiny i s radio (Base Maps) i checkbox (General) vrstvami
-        expect(screen.getByRole('button', {name: 'Base Maps'})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'General'})).toBeInTheDocument();
+        // skupiny i s radio (Základní mapy) i checkbox (Obecné) vrstvami
+        expect(screen.getByRole('button', {name: 'Základní mapy'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Obecné'})).toBeInTheDocument();
 
         await user.unhover(toggle);
         expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.queryByRole('button', {name: 'Base Maps'})).toBeNull();
+        expect(screen.queryByRole('button', {name: 'Základní mapy'})).toBeNull();
     });
 
     it('rozbalí se i kliknutím na ikonku (cesta pro dotyková zařízení)', async () => {
         const user = userEvent.setup();
         renderSwitcher();
         await user.click(screen.getByRole('button', {name: 'Vrstvy mapy'}));
-        expect(screen.getByRole('button', {name: 'Base Maps'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Základní mapy'})).toBeInTheDocument();
     });
 
     it('zaškrtnutí vrstvy zvýrazní skupinu a uloží viditelnost', async () => {
@@ -81,8 +81,8 @@ describe('LayerSwitcher', () => {
         renderSwitcher();
         await user.click(screen.getByRole('button', {name: 'Vrstvy mapy'}));
 
-        // skupiny jsou defaultně sbalené – nejprve rozbalit General
-        const generalHeader = screen.getByRole('button', {name: 'General'});
+        // skupiny jsou defaultně sbalené – nejprve rozbalit Obecné
+        const generalHeader = screen.getByRole('button', {name: 'Obecné'});
         expect(generalHeader).not.toHaveClass('layer-switcher__group-header--selected');
 
         // Prvky uvnitř panelu klikáme přes fireEvent: user-event při přesunu
@@ -91,7 +91,7 @@ describe('LayerSwitcher', () => {
         // V reálném prohlížeči se na společném předkovi mouseleave nespustí.
         fireEvent.click(generalHeader);
 
-        const grid = screen.getByRole('checkbox', {name: 'Grid (quadrants)'});
+        const grid = screen.getByRole('checkbox', {name: 'Mřížka (kvadranty)'});
         fireEvent.click(grid);
 
         expect(grid).toBeChecked();
@@ -102,13 +102,13 @@ describe('LayerSwitcher', () => {
         await waitFor(() => expect(saveUserSetting).toHaveBeenCalled());
     });
 
-    it('radio skupina Base Maps přepíná právě jednu vrstvu', async () => {
+    it('radio skupina Základní mapy přepíná právě jednu vrstvu', async () => {
         const user = userEvent.setup();
         renderSwitcher();
         await user.click(screen.getByRole('button', {name: 'Vrstvy mapy'}));
 
-        // rozbalit Base Maps a přepnout podklad (fireEvent – viz komentář výše)
-        fireEvent.click(screen.getByRole('button', {name: 'Base Maps'}));
+        // rozbalit Základní mapy a přepnout podklad (fireEvent – viz komentář výše)
+        fireEvent.click(screen.getByRole('button', {name: 'Základní mapy'}));
         const osm = screen.getByRole('radio', {name: 'OpenStreetMap'});
         const opentopo = screen.getByRole('radio', {name: 'OpenTopoMap'});
         fireEvent.click(opentopo);
@@ -129,7 +129,7 @@ describe('LayerSwitcher', () => {
         );
 
         await user.click(screen.getByRole('button', {name: 'Vrstvy mapy'}));
-        fireEvent.click(screen.getByRole('button', {name: 'Projects'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Projekty'}));
 
         // před registrací vrstvy ve store je vidět jen fallback – ID projektu
         // („fix: UI“ ubral prefix „Projekt“, název projektu z číselníku ho má v sobě)
@@ -146,7 +146,7 @@ describe('LayerSwitcher', () => {
         expect(screen.queryByRole('checkbox', {name: '22'})).toBeNull();
     });
 
-    it('checkbox (de)select all v hlavičce Projects hromadně zapne a vypne projektové vrstvy', async () => {
+    it('checkbox (de)select all v hlavičce Projekty hromadně zapne a vypne projektové vrstvy', async () => {
         const user = userEvent.setup();
         mapSeq += 1;
         render(
@@ -157,7 +157,7 @@ describe('LayerSwitcher', () => {
         );
 
         await user.click(screen.getByRole('button', {name: 'Vrstvy mapy'}));
-        const projectsHeader = screen.getByRole('button', {name: 'Projects'});
+        const projectsHeader = screen.getByRole('button', {name: 'Projekty'});
         fireEvent.click(projectsHeader);
 
         const p22 = screen.getByRole('checkbox', {name: '22'});
@@ -192,7 +192,7 @@ describe('LayerSwitcher', () => {
         );
 
         await user.click(screen.getByRole('button', {name: 'Vrstvy mapy'}));
-        fireEvent.click(screen.getByRole('button', {name: 'Projects'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Projekty'}));
 
         const selectAll = screen.getByRole('checkbox', {name: 'Vybrat vše'});
         fireEvent.click(screen.getByRole('checkbox', {name: '22'}));

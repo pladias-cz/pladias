@@ -121,6 +121,49 @@
         "title": "Nahrání souboru"
       }
     },
+    "layers": {
+      "group": {
+        "baseMaps": "Základní mapy",
+        "preprint": "Předběžné",
+        "occurrences": "Výskyty (mřížka)",
+        "project": "Projekty",
+        "general": "Obecné",
+        "gbif": "GBIF"
+      },
+      "layer": {
+        "gbif_quadrants_inaturalist": "iNaturalist přes GBIF",
+        "gbif_quadrants_other": "GBIF kromě iNaturalist",
+        "inat_cbs_quadrants": "iNaturalist ČBS interní",
+        "interactive_squares": "Mřížka (pole) – interaktivní",
+        "opentopo": "OpenTopoMap",
+        "osm": "OpenStreetMap",
+        "preprint_common": "Předběžné – běžný práh",
+        "preprint_common_historical": "Předběžné – historické (běžný práh)",
+        "preprint_common_nonherb": "Předběžné – běžný práh (neherb. styl)",
+        "preprint_common_recent": "Předběžné – recentní (běžný práh)",
+        "preprint_common_zanik": "Předběžné – historický (běžný práh)",
+        "preprint_cultivated": "Předběžné – pěstované",
+        "preprint_herb": "Předběžné – herbariové",
+        "preprint_historical": "Předběžné – historické",
+        "preprint_introduced": "Předběžné – nepůvodní",
+        "preprint_jisty": "Předběžné – accepted",
+        "preprint_native": "Předběžné – původní",
+        "preprint_nejisty": "Předběžné – nerevidované",
+        "preprint_nonherb": "Předběžné – neherbariové",
+        "preprint_recent": "Předběžné – recentní",
+        "preprint_unknown": "Předběžné – neurčeno",
+        "project_placeholder": "Vrstvy projektů (dynamické)",
+        "technical_phytochorion": "Fytochoria",
+        "technical_quadrants": "Mřížka (kvadranty)",
+        "technical_square": "Mřížka (jedno pole)",
+        "technical_squares": "Mřížka (pole)",
+        "validation_common_1": "Kvadrant s min. 1 nerevidovaným nálezem",
+        "validation_common_2": "Kvadrant s min. 2 nerevidovanými nálezy",
+        "validation_common_3": "Kvadrant s min. 3 nerevidovanými nálezy",
+        "validation_semafor": "Semafor",
+        "ztm": "ZTM"
+      }
+    },
     "advancedSearch": {
       "download": {
         "formatExcel": "Excel",

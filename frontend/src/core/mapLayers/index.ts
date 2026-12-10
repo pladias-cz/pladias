@@ -46,6 +46,14 @@ export {
     getLayerGroup,
     getAllLayerGroups,
 } from './registry/layerRegistry';
+export {
+    layerTitleKey,
+    groupTitleKey,
+    groupDescriptionKey,
+    getLayerTitle,
+    getGroupTitle,
+    getGroupDescription,
+} from './registry/layerLabels';
 
 // Factory
 export {

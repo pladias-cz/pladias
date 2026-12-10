@@ -121,6 +121,49 @@
         "title": "Przesłanie pliku"
       }
     },
+    "layers": {
+      "group": {
+        "baseMaps": "Mapa podkładowa",
+        "preprint": "Wersje wstępne",
+        "occurrences": "Występowania (siatka)",
+        "project": "Projekty",
+        "general": "Ogólne",
+        "gbif": "GBIF"
+      },
+      "layer": {
+        "gbif_quadrants_inaturalist": "iNaturalist przez GBIF",
+        "gbif_quadrants_other": "GBIF poza iNaturalist",
+        "inat_cbs_quadrants": "iNaturalist ČBS wewnętrzne",
+        "interactive_squares": "Siatka (kwadraty) – interaktywna",
+        "opentopo": "OpenTopoMap",
+        "osm": "OpenStreetMap",
+        "preprint_common": "Wstępne – próg pospolitych",
+        "preprint_common_historical": "Wstępne = historyczne (pospolite)",
+        "preprint_common_nonherb": "Wstępne – próg pospolitych (styl nieherb.)",
+        "preprint_common_recent": "Wstępne = współczesne (pospolite)",
+        "preprint_common_zanik": "Wstępne – historyczne (próg pospolitych)",
+        "preprint_cultivated": "Wstępne – uprawne",
+        "preprint_herb": "Wstępne – herbariowe",
+        "preprint_historical": "Wstępne = historyczne",
+        "preprint_introduced": "Wstępne = obce",
+        "preprint_jisty": "Wstępne – zatwierdzone",
+        "preprint_native": "Wstępne = rodzime",
+        "preprint_nejisty": "Wstępne – niezweryfikowane",
+        "preprint_nonherb": "Wstępne – nieherbariowe",
+        "preprint_recent": "Wstępne = współczesne",
+        "preprint_unknown": "Wstępne = nieustalone",
+        "project_placeholder": "Warstwy projektów (dynamiczne)",
+        "technical_phytochorion": "Fitochory",
+        "technical_quadrants": "Siatka (kwadranty)",
+        "technical_square": "Siatka (pojedynczy kwadrat)",
+        "technical_squares": "Siatka (kwadraty)",
+        "validation_common_1": "Kwadrat z min. 1 niezweryfikowanym znaleziskiem",
+        "validation_common_2": "Kwadrat z min. 2 niezweryfikowanymi znaleziskami",
+        "validation_common_3": "Kwadrat z min. 3 niezweryfikowanymi znaleziskami",
+        "validation_semafor": "Sygnalizator",
+        "ztm": "ZTM"
+      }
+    },
     "advancedSearch": {
       "download": {
         "formatExcel": "Excel",

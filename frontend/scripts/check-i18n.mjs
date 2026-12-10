@@ -24,7 +24,9 @@ const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx"]);
 
 // Klíče používané jen nepřímo (např. translationKey posílaný backendem, skládané klíče
 // bez literálového prefixu). Rozšiřovat, až se objeví nový případ.
-const DYNAMIC_KEY_PREFIXES = [];
+// atlas.layers.* – názvy vrstev/skupin map se skládají odvozeně od id
+// (core/mapLayers/registry/layerLabels.ts), existenci hlídá layerLabels.test.ts.
+const DYNAMIC_KEY_PREFIXES = ["atlas.layers."];
 
 /** Převede vnořený JSON na množinu plochých klíčů ("a.b.c"). */
 function flattenKeys(value, prefix = "", out = new Set()) {

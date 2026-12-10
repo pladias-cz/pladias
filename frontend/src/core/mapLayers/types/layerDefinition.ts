@@ -74,8 +74,18 @@ export interface LayerDefinition {
     /** Unique identifier for the layer */
     id: string;
 
-    /** Human-readable title (can be i18n key) */
+    /**
+     * Fallback title (zobrazená, jen když překlad `titleKey` v daném jazyce
+     * chybí; překlad se hledá přes `layerTitleKey(id)` – layerLabels.ts).
+     */
     title: string;
+
+    /**
+     * i18n klíč nadpisu; nevyplněno ⇒ odvozený klíč `layerTitleKey(id)`
+     * (`atlas.layers.layer.<id>`). V registru se výslovně nevyplňuje –
+     * id je single source of truth pro klíče.
+     */
+    titleKey?: string;
 
     /** Type of GIS protocol used */
     type: LayerType;
@@ -116,7 +126,13 @@ export interface LayerDefinition {
  */
 export interface LayerGroup {
     id: string;
+    /**
+     * Fallback název (u skupin bez `titleKey` se název překládá z odvozeného
+     * klíče `atlas.layers.group.<id>` – layerLabels.ts).
+     */
     title: string;
+    /** i18n klíč názvu; nevyplněno ⇒ odvozený klíč `groupTitleKey(id)`. */
+    titleKey?: string;
     description?: string;
     children: Array<LayerGroup | LayerDefinition>;
     defaultExpanded?: boolean;

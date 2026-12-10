@@ -121,6 +121,49 @@
         "title": "File upload"
       }
     },
+    "layers": {
+      "group": {
+        "baseMaps": "Base Maps",
+        "preprint": "Preprint",
+        "occurrences": "Occurrences (grid)",
+        "project": "Projects",
+        "general": "General",
+        "gbif": "GBIF"
+      },
+      "layer": {
+        "gbif_quadrants_inaturalist": "iNaturalist via GBIF",
+        "gbif_quadrants_other": "GBIF except iNaturalist",
+        "inat_cbs_quadrants": "iNaturalist ČBS internal",
+        "interactive_squares": "Grid (squares) - Interactive",
+        "opentopo": "OpenTopoMap",
+        "osm": "OpenStreetMap",
+        "preprint_common": "Common Threshold Occurrences",
+        "preprint_common_historical": "Preprint = historical (common)",
+        "preprint_common_nonherb": "Common Threshold Occurrences (non-herb style)",
+        "preprint_common_recent": "Preprint = recent (common)",
+        "preprint_common_zanik": "Preprint Threshold Historical",
+        "preprint_cultivated": "Preprint cultivated",
+        "preprint_herb": "Preprint herbarium-based",
+        "preprint_historical": "Preprint = historical",
+        "preprint_introduced": "Preprint = introduced",
+        "preprint_jisty": "Accepted Occurrences",
+        "preprint_native": "Preprint = native",
+        "preprint_nejisty": "Nonvalidated Occurrences",
+        "preprint_nonherb": "Preprint non-herb",
+        "preprint_recent": "Preprint = recent",
+        "preprint_unknown": "Preprint = not decided",
+        "project_placeholder": "Project Layers (Dynamic)",
+        "technical_phytochorion": "Phytochorions",
+        "technical_quadrants": "Grid (quadrants)",
+        "technical_square": "Grid (single square)",
+        "technical_squares": "Grid (squares)",
+        "validation_common_1": "Quadrant with minimal 1 nonrevised",
+        "validation_common_2": "Quadrant with minimal 2 nonrevised",
+        "validation_common_3": "Quadrant with minimal 3 nonrevised",
+        "validation_semafor": "Semafor",
+        "ztm": "ZTM"
+      }
+    },
     "advancedSearch": {
       "download": {
         "formatExcel": "Excel",

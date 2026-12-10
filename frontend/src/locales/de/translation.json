@@ -121,6 +121,49 @@
         "title": "Datei-Upload"
       }
     },
+    "layers": {
+      "group": {
+        "baseMaps": "Basiskarten",
+        "preprint": "Preprint",
+        "occurrences": "Vorkommen (Raster)",
+        "project": "Projekte",
+        "general": "Allgemein",
+        "gbif": "GBIF"
+      },
+      "layer": {
+        "gbif_quadrants_inaturalist": "iNaturalist über GBIF",
+        "gbif_quadrants_other": "GBIF außer iNaturalist",
+        "inat_cbs_quadrants": "iNaturalist ČBS intern",
+        "interactive_squares": "Raster (Felder) – interaktiv",
+        "opentopo": "OpenTopoMap",
+        "osm": "OpenStreetMap",
+        "preprint_common": "Häufige Schwellen-Vorkommen",
+        "preprint_common_historical": "Preprint = historisch (häufig)",
+        "preprint_common_nonherb": "Häufige Schwellen-Vorkommen (Nicht-Herbar-Stil)",
+        "preprint_common_recent": "Preprint = rezent (häufig)",
+        "preprint_common_zanik": "Preprint Historisch (Häufigkeitsschwelle)",
+        "preprint_cultivated": "Preprint kultiviert",
+        "preprint_herb": "Preprint herbarbasiert",
+        "preprint_historical": "Preprint = historisch",
+        "preprint_introduced": "Preprint = eingeführt",
+        "preprint_jisty": "Akzeptierte Vorkommen",
+        "preprint_native": "Preprint = heimisch",
+        "preprint_nejisty": "Nicht validierte Vorkommen",
+        "preprint_nonherb": "Preprint nicht-herbar",
+        "preprint_recent": "Preprint = rezent",
+        "preprint_unknown": "Preprint = nicht entschieden",
+        "project_placeholder": "Projektebenen (dynamisch)",
+        "technical_phytochorion": "Phytochoren",
+        "technical_quadrants": "Raster (Quadrate)",
+        "technical_square": "Raster (einzelnes Feld)",
+        "technical_squares": "Raster (Felder)",
+        "validation_common_1": "Quadrant mit mind. 1 nicht revidiertem",
+        "validation_common_2": "Quadrant mit mind. 2 nicht revidierten",
+        "validation_common_3": "Quadrant mit mind. 3 nicht revidierten",
+        "validation_semafor": "Semafor",
+        "ztm": "ZTM"
+      }
+    },
     "advancedSearch": {
       "download": {
         "formatExcel": "Excel",

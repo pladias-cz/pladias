@@ -1,7 +1,7 @@
 import {useMemo, useCallback} from 'react';
 import {useNavigate} from 'react-router-dom';
 
-import {useLayerManager, useProjectLayers, MapCanvas, MapLayer, ProjectLayers, useResponsiveZoom} from '@/core/mapLayers';
+import {useLayerManager, useProjectLayers, MapCanvas, MapLayer, ProjectLayers, ExtentControl, useResponsiveZoom} from '@/core/mapLayers';
 import type {MapZoomBySize} from '@/core/mapLayers';
 import {LayerSwitcher} from '@/core/mapLayers/components/LayerSwitcher';
 import './MapComponent.scss';
@@ -92,6 +92,10 @@ export function MapComponent({
                 zoom={defaultZoom}
                 mapKey={mapName}
             >
+                {/* návrat na výchozí pohled ČR (tlačítko „E“ pod tlačítky zoomu,
+                    obdoba mapDetail a RecordMap) */}
+                <ExtentControl center={center} zoom={defaultZoom}/>
+
                 {/* Render static layers from registry with visibility subscription */}
                 {MAP_MAIN_LAYERS.map(layerId => (
                     <MapLayer

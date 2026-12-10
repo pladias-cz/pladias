@@ -240,6 +240,15 @@ Reset hesla (self-service `/forgotPassword` i sysAdmin tlačítko v UsersTable) 
   (čeká se na načtení viditelnosti filtrů z backendu, aby se poslal správný payload). Timer si hodnoty filtrů čte
   **až v okamžiku spuštění ze store** (`useAdvancedSearchStore.getState().values`) a dotaz přes `queryRef` – commit
   přichází ze stejné události jako `setFilterValue`, closure z renderu by držela hodnoty před výběrem.
+- **Souběžná hledání se stornují, pozdní výsledek se zahazuje** (`useSearchQuery`): každé prohlížečové hledání
+  (search / stránkování / řazení / velikost stránky / refresh po BulkEditu) drží vlastní `AbortController`
+  (`activeSearchRef`); nové hledání předchozí zruší a jeho odpověď se nesmí zapsat do stavu (`isCurrent()` kontrola
+  po awaitu, `isAbortError` se polyká bez hlášky). Původní chování bez storna je gotcha z produkce: pozdní
+  odpověď staršího dotazu (bez nového filtru) přepsala výsledky novějšího a uživatel viděl „filtr se
+  neaplikoval“. Deduplikace auto-vyhledávání (`payloadEntriesEqual`) proto srovnává s payloadem naposledy
+  *odeslaným* (`lastRequestedPayloadRef` v `AdvancedSearch`), ne s `query.lastPayloadEntries` – ten se aktualizuje
+  až po úspěšné aplikaci výsledků (invariant: odpovídá zobrazeným záznamům, používá ho stránkování, export i BulkEdit).
+  Excel export je z rušení vyňatý (samostatná akce, nezruší probíhající prohlížení výsledků).
 - **Popover chipu focusne vstup hned po otevření** (hover i klik-pin; FilterChip efekt na `show`): vstup se hledá
   přes `document.getElementById('filter-popover-{id}')` (popover je v portálu na body). **Focus musí čekat na první
   napozicování popperem a jít s `preventScroll: true`** – bootstrap `.popover` nemá v CSS `position` a `usePopper`

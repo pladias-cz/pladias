@@ -21,7 +21,7 @@ import type {SearchPayloadEntries} from './useSearchQuery';
 const GRID_LAYERS = ['osm', 'technical_quadrants', 'interactive_squares'];
 
 interface ResultsMapProps {
-    /** Filtry posledního hledání (query.lastPayloadEntries) – tentýž payload jako tabulkový výpis. */
+    /** Filtry posledního *aplikovaného* hledání (query.lastPayloadEntries) – tentýž payload jako tabulka. */
     payloadEntries: SearchPayloadEntries;
 }
 
@@ -38,7 +38,10 @@ export function ResultsMap({payloadEntries}: ResultsMapProps) {
 
     const {data: quadrants, isLoading, error} = useQuery({
         queryKey: ['searchQuadrants', payloadKey],
-        queryFn: () => searchQuadrants(formData),
+        // signal propagace: react-query ruší starší dotaz při změně klíče –
+        // bez něj by pozdní odpověď starého payloadu byla i tak zahozena,
+        // ale zbytečně dobíhala na serveru
+        queryFn: ({signal}) => searchQuadrants(formData, signal),
         enabled: payloadEntries.length > 0,
     });
 

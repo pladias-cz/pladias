@@ -1,13 +1,28 @@
 /**
  * Dotaz vyhledávání přes service vrstvu: stránkování,
  * řazení, Excel export a hlášky o výsledcích.
+ *
+ * Souběh dotazů (hlídané): změna filtru může přijít dřív, než doběhne
+ * předchozí hledání. Každý fetch si pořídí vlastní AbortController a před
+ * zápisem do stavu se osloví jen kontrolou `isCurrent()` (do toho ještě
+ * stihne proběhnout abort starého volání):
+ *  - starší (přeposlaný) dotaz je zrušen a jeho výsledek se zahodí – nikdy
+ *    nepřepíše výsledky novějšího hledání,
+ *  - `lastPayloadEntries` (základ stránkování, řazení, exportu i BulkEditu)
+ *    se aktualizuje až po úspěšném doběhnutí, takže vždy odpovídá
+ *    zobrazeným záznamům,
+ *  - `isLoading` a stránka se mění jen ve vlastním (nejnovějším) dotazu.
+ * Rušení předchozího dotazu platí pro celou rodinu hledání (search, stránkování,
+ * řazení, velikost stránky, refresh po BulkEditu); Excel export je samostatná
+ * akce – ten předchozí nezruší, aby se uživatel mohl dívat na výsledky
+ * i během stahování sešitu.
  */
 
-import {useCallback, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {RecordPladias} from '@/models';
 import {downloadBlob} from '@/core/dataTable/export';
-import {ApiError, apiErrorMessage} from '@/services/apiClient';
+import {ApiError, apiErrorMessage, isAbortError} from '@/services/apiClient';
 import {exportSearchExcel, searchRecords} from '@/services/searchApi';
 import {
     DEFAULT_PAGE_SIZE,
@@ -34,6 +49,20 @@ export function useSearchQuery() {
     const [sortBy, setSortBy] = useState<string | null>('taxonName');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
+    /**
+     * Právě běžící hledání (search / stránkování / řazení / refresh).
+     * Nové hledání nejdřív zruší to předchozí (abort) a nahradí ho vlastní;
+     * do stavu se zapisuje jen dokud `activeSearchRef` nenahradí novější
+     * volání (`isCurrent()`).
+     */
+    const activeSearchRef = useRef<AbortController | null>(null);
+    // při odmontování se nedoběhlé hledání zruší, aby pozdní odpověď
+    // nepsala do stavu odmontované komponenty
+    useEffect(() => () => {
+        activeSearchRef.current?.abort();
+        activeSearchRef.current = null;
+    }, []);
+
     const fetchSearchPage = useCallback(async (
         page: number,
         getCount: boolean,
@@ -47,6 +76,18 @@ export function useSearchQuery() {
         const exportType = getExportTypeFromPayload(payloadEntries);
         const requestPageSize = resolvePageSize(exportType, activePageSize ?? pageSize);
         const getCountParam = shouldForceCount(exportType) || getCount;
+        // řadící se do jedné rodiny jen prohlížečová hledání; excel je samostatná
+        // akce – ten předchozí dotaz nezruší (uživatel se dívá na výsledky
+        // i během stahování sešitu)
+        const isBrowserSearch = exportType !== EXCEL_EXPORT_TYPE;
+        // kontrola stáří: po novějším hledání už tato instance není aktivní
+        // a její pozdní výsledek nesmí přepsat stav
+        const controller = new AbortController();
+        if (isBrowserSearch) {
+            activeSearchRef.current?.abort();
+            activeSearchRef.current = controller;
+        }
+        const isCurrent = () => !isBrowserSearch || activeSearchRef.current === controller;
 
         setIsLoading(true);
         try {
@@ -85,9 +126,17 @@ export function useSearchQuery() {
                 return true;
             }
 
-            const payload = await searchRecords(page, requestPageSize, getCountParam, formData);
+            const payload = await searchRecords(page, requestPageSize, getCountParam, formData, controller.signal);
+            if (!isCurrent()) {
+                // hledání mezitím přepsala novější změna filtrů – výsledek
+                // zahodit, jinak by tabulka odpovídala staršímu payloadu
+                // a jevilo by se to jako „filtr se neaplikoval"
+                return false;
+            }
             const nextRecords = Array.isArray(payload.records) ? payload.records : [];
             setRecords(nextRecords);
+            // základ stránkování/řazení/exportu/BulkEditu až po aplikaci výsledků
+            setLastPayloadEntries(payloadEntries);
 
             if (getCount) {
                 setTotalCount(typeof payload.totalCount === 'number' ? payload.totalCount : null);
@@ -102,6 +151,11 @@ export function useSearchQuery() {
             }));
             return true;
         } catch (err) {
+            if (isAbortError(err) || !isCurrent()) {
+                // zrušený přeposlaný dotaz není chyba – novější hledání
+                // napíše hlášku samo
+                return false;
+            }
             if (err instanceof ApiError && err.payload !== undefined) {
                 // hláška z obálky (příliš mnoho záznamů apod.) nebo fallback
                 setSubmitMessage(apiErrorMessage(err, t('atlas.search.form.searchFailed')));
@@ -110,15 +164,18 @@ export function useSearchQuery() {
             }
             return false;
         } finally {
-            setIsLoading(false);
+            if (isCurrent()) {
+                setIsLoading(false);
+            }
         }
     }, [sortBy, sortOrder, pageSize, t, totalCount]);
 
     /** Submit formuláře – první stránka s přepočtem total. */
     const search = useCallback(async (payloadEntries: SearchPayloadEntries) => {
         setSubmitMessage('');
-        setLastPayloadEntries(payloadEntries);
         const loaded = await fetchSearchPage(1, true, payloadEntries, {sortBy, sortOrder});
+        // stránku posune jen hledání, jehož výsledek se skutečně aplikoval
+        // (přeposlaná vrátí fetchSearchPage false)
         if (loaded) {
             setCurrentPage(1);
         }
@@ -179,6 +236,9 @@ export function useSearchQuery() {
 
     /** Nové hledání – zahodit výsledky i řazení (velikost stránky je volba uživatele, zůstává). */
     const reset = useCallback(() => {
+        // zahodit i nedoběhlé hledání – po resetu nesmí jeho výsledky dosednout
+        activeSearchRef.current?.abort();
+        activeSearchRef.current = null;
         setRecords([]);
         setCurrentPage(1);
         setTotalCount(null);

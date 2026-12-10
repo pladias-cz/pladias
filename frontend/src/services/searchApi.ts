@@ -118,11 +118,12 @@ export async function getPhytochorions(): Promise<PhytochorionOption[]> {
 /**
  * POST /api/react/atlas/search/page/{page}/pageSize/{pageSize}/getCount/{getCount} –
  * vyhledávání záznamů (multipart formulář). Neúspěch přichází jako HTTP 200
- * s obálkou `success: false` (message s vysvětlením).
+ * s obálkou `success: false` (message s vysvětlením). `signal` umožňuje storno
+ * zastaralého dotazu (volající ruší předchozí hledání – useSearchQuery).
  */
-export async function searchRecords(page: number, pageSize: number, getCount: boolean, formData: FormData): Promise<SearchPage> {
+export async function searchRecords(page: number, pageSize: number, getCount: boolean, formData: FormData, signal?: AbortSignal): Promise<SearchPage> {
     const envelope = requireEnvelope(
-        await apiPost(`/api/react/atlas/search/page/${page}/pageSize/${pageSize}/getCount/${getCount}`, formData),
+        await apiPost(`/api/react/atlas/search/page/${page}/pageSize/${pageSize}/getCount/${getCount}`, formData, {signal}),
         'Vyhledávání selhalo.',
     );
     return (envelope.data ?? {}) as SearchPage;
@@ -134,9 +135,10 @@ export async function searchRecords(page: number, pageSize: number, getCount: bo
  * searchRecords (sort i export_type backend ignoruje). Standardní HTTP kódy –
  * čisté JSON pole v těle, chybu nese ApiError.
  */
-export async function searchQuadrants(formData: FormData): Promise<SearchQuadrant[]> {
+export async function searchQuadrants(formData: FormData, signal?: AbortSignal): Promise<SearchQuadrant[]> {
     return apiPost<SearchQuadrant[]>('/api/react/atlas/search/quadrants', formData, {
         errorMessage: 'Načtení kvadrantů výsledku selhalo.',
+        signal,
     });
 }
 
@@ -154,9 +156,10 @@ export type DashboardAggregates = Record<string, DashboardBucket[]>;
  * (dashboard). Formulář nese kromě filtrů pole `aggregates` (comma-separated id
  * aktivních widgetů). Standardní HTTP kódy – čistý JSON objekt v těle.
  */
-export async function searchAggregates(formData: FormData): Promise<DashboardAggregates> {
+export async function searchAggregates(formData: FormData, signal?: AbortSignal): Promise<DashboardAggregates> {
     return apiPost<DashboardAggregates>('/api/react/atlas/search/aggregates', formData, {
         errorMessage: 'Načtení agregací selhalo.',
+        signal,
     });
 }
 

@@ -6,14 +6,14 @@
  * Bez přímého fetche.
  */
 
-import {useCallback, useEffect, useMemo, useRef} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useInstanceConfig} from '@/context/InstanceConfigContext';
 import {useUser} from '@/context/UserContext';
 import {createTaxaImportableProvider} from '@/components/autocomplete/TaxaImportableProvider';
 import BulkEdit from '@/components/atlas/search/BulkEdit';
 import {useSearchOptions} from './useSearchOptions';
-import {useSearchQuery} from './useSearchQuery';
+import {useSearchQuery, type SearchPayloadEntries} from './useSearchQuery';
 import {buildSearchFormData, EXCEL_EXPORT_TYPE} from './searchRequest';
 import type {TypeaheadOption} from './searchTypes';
 import {buildAdvancedSearchPayload, hasFilterValues, payloadEntriesEqual} from './advancedSearchRequest';
@@ -81,12 +81,23 @@ export function AdvancedSearch() {
     const autoSearchTimer = useRef<number | null>(null);
     const visibleRef = useRef(visibleIds);
     const queryRef = useRef(query);
+    /**
+     * Payload naposledy *odeslaný* auto-vyhledáváním (deduplikační základ).
+     * Samostatný state, protože `query.lastPayloadEntries` se aktualizuje až
+     * po aplikaci výsledků – při souběhu hledání by jinak nová změna filtru
+     * během letícího dotazu propadla (srovnání s dosud nepoužitým payloadem).
+     */
+    const [lastRequestedPayload, setLastRequestedPayload] = useState<SearchPayloadEntries>([]);
+    const lastRequestedPayloadRef = useRef(lastRequestedPayload);
     useEffect(() => {
         visibleRef.current = visibleIds;
     }, [visibleIds]);
     useEffect(() => {
         queryRef.current = query;
     }, [query]);
+    useEffect(() => {
+        lastRequestedPayloadRef.current = lastRequestedPayload;
+    }, [lastRequestedPayload]);
 
     const runAutoSearch = useCallback(() => {
         if (autoSearchTimer.current != null) {
@@ -102,10 +113,14 @@ export function AdvancedSearch() {
             if (!hasResults && !hasFilterValues(entries)) {
                 return;
             }
-            // beze změny payloadu se neposílá nic (pouhé zavření popoveru)
-            if (payloadEntriesEqual(entries, currentQuery.lastPayloadEntries)) {
+            // beze změny oproti naposledy *odeslanému* payloadu se neposílá nic
+            // (pouhé zavření popoveru); srovnání právě s odeslaným, ne s
+            // aplikovaným payloadem – jinak by změna během letícího dotazu propadla
+            if (payloadEntriesEqual(entries, lastRequestedPayloadRef.current)) {
                 return;
             }
+            lastRequestedPayloadRef.current = entries;
+            setLastRequestedPayload(entries);
             void currentQuery.search(entries);
         }, AUTO_SEARCH_DEBOUNCE_MS);
     }, [isVascular]);
@@ -140,6 +155,14 @@ export function AdvancedSearch() {
     /** Reset – vymaže hodnoty filtrů i výsledky; viditelnost filtrů zůstává (user setting). */
     const handleReset = useCallback(() => {
         useAdvancedSearchStore.getState().resetFilterValues();
+        // reset zahodí i čekající auto-hledání a jeho deduplikační základ
+        // (jinak by zavření popoveru po resetu „strčilo“ staré filtry zpět)
+        if (autoSearchTimer.current != null) {
+            window.clearTimeout(autoSearchTimer.current);
+            autoSearchTimer.current = null;
+        }
+        lastRequestedPayloadRef.current = [];
+        setLastRequestedPayload([]);
         query.reset();
     }, [query]);
 

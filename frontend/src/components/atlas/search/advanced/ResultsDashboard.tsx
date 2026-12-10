@@ -20,7 +20,7 @@ import {DashboardWidgetCard} from './DashboardWidgetCard';
 import type {DashboardWidgetDefinition} from './dashboardWidgets';
 
 interface ResultsDashboardProps {
-    /** Filtry posledního hledání (query.lastPayloadEntries) – tentýž payload jako tabulkový výpis. */
+    /** Filtry posledního *aplikovaného* hledání (query.lastPayloadEntries) – tentýž payload jako tabulka. */
     payloadEntries: SearchPayloadEntries;
 }
 
@@ -40,7 +40,8 @@ export function ResultsDashboard({payloadEntries}: ResultsDashboardProps) {
 
     const {data: aggregates, isLoading, error} = useQuery({
         queryKey: ['searchAggregates', payloadKey, activeKey],
-        queryFn: () => searchAggregates(formData),
+        // signal propagace: react-query ruší starší dotaz při změně klíče
+        queryFn: ({signal}) => searchAggregates(formData, signal),
         // loaded: čeká se na uložený výběr, aby dotaz neodstartoval s defaulty
         // (všechny widgety) a hned se nepřepočetl po načtení nastavení.
         enabled: loaded && payloadEntries.length > 0 && activeIds.length > 0,

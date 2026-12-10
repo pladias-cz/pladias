@@ -325,6 +325,7 @@
       "records": "Záznamy",
       "revisedHerbariumLabel": "Revidovaný herbář",
       "showOnMap": "Zobrazit {{source}} na mapě",
+      "showBuffer": "Zobrazit buffer přesnosti {{source}}",
       "source": "Zdroj",
       "sourceLower": "pramen",
       "square": "čtverec",

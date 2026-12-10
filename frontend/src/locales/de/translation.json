@@ -325,6 +325,7 @@
       "records": "Datensätze",
       "revisedHerbariumLabel": "Revidiertes Herbar",
       "showOnMap": "{{source}} auf der Karte anzeigen",
+      "showBuffer": "{{source}}-Genauigkeitspuffer anzeigen",
       "source": "Quelle",
       "sourceLower": "Quelle",
       "square": "Rasterfeld",

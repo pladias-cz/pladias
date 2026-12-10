@@ -54,7 +54,7 @@ export default function MapDetail() {
     // scrollIntoView před přepnutím tabu nic neudělá)
     const pendingScrollRef = useRef<{ project: ProjectType; recordId: number } | null>(null);
     // viditelnost skupin záznamů na mapě (checkboxy v InfoPanelu), perzistováno v user settings
-    const {visibleProjects, toggleProjectVisibility} = useRecordSourceVisibility();
+    const {visibleProjects, toggleProjectVisibility, bufferVisibility, toggleBufferVisibility} = useRecordSourceVisibility();
     // externí zdroje záznamů dostupné v instanci (conf atlas.externalRecordSources)
     const {externalRecordSources} = useInstanceConfig();
 
@@ -239,6 +239,7 @@ export default function MapDetail() {
                         taxonId={taxon?.id ?? undefined}
                         squareId={squareId}
                         records={visibleMapRecords}
+                        bufferVisibility={bufferVisibility}
                         highlightedRecordId={highlightedRecordId}
                         onRecordHover={handleMapRecordHover}
                         centerOnRecord={centerOnRecord}
@@ -274,6 +275,8 @@ export default function MapDetail() {
                             onRecordUpdated={handleRecordUpdated}
                             visibleProjects={visibleProjects}
                             onToggleProjectVisibility={toggleProjectVisibility}
+                            bufferVisibility={bufferVisibility}
+                            onToggleBufferVisibility={toggleBufferVisibility}
                             activeSource={activeSource}
                             onSelectSource={(project) => {
                                 // uživatel přepnul tab sám – zrušit čekající scroll z hoveru markeru

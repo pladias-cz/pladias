@@ -56,6 +56,7 @@ export type {SquareValidationStatus, CurrentSquareInfo, SquareInfoResponse} from
 import type {RecordsByProject, RecordsByProjectMinimal} from '@/models/AtlasRecords';
 import RecordMarkers from './RecordMarkers';
 import PladiasRecordMarkers from './PladiasRecordMarkers';
+import {ALL_BUFFERS_VISIBLE, type RecordSourceBufferVisibility} from './recordSources';
 
 interface MapComponentProps {
     mapName?: string;
@@ -66,6 +67,11 @@ interface MapComponentProps {
     taxonId?: number;
     squareId: string;
     records?: RecordsByProject | RecordsByProjectMinimal;
+    /**
+     * U kterých zdrojů se kreslí kruhy prostorové přesnosti (buffer). Bez props
+     * se kreslí všude (default), aby se mapa chovala jako dřív.
+     */
+    bufferVisibility?: RecordSourceBufferVisibility;
     highlightedRecordId?: number | null;
     onRecordHover?: (recordId: number | null) => void;
     onRecordHoverWithScroll?: (recordId: number) => void;
@@ -271,6 +277,7 @@ export function MapComponent({
                                  taxonId,
                                  squareId,
                                  records = {pladias: [], gbif: [], inaturalist: [], cbs: []},
+                                 bufferVisibility = ALL_BUFFERS_VISIBLE,
                                  highlightedRecordId,
                                  onRecordHover,
                                  centerOnRecord,
@@ -385,6 +392,7 @@ export function MapComponent({
                 {records && (records.pladias?.length > 0) && (
                     <PladiasRecordMarkers
                         records={records.pladias}
+                        bufferVisible={bufferVisibility.pladias}
                         highlightedRecordId={highlightedRecordId}
                         onRecordHover={onRecordHover}
                         currentSquareCode={squareId}
@@ -394,6 +402,7 @@ export function MapComponent({
                 {records && ((records.gbif?.length > 0 || records.inaturalist?.length > 0 || records.cbs?.length > 0)) && (
                     <RecordMarkers
                         records={[...(records.gbif || []), ...(records.inaturalist || []), ...(records.cbs || [])]}
+                        bufferVisibility={bufferVisibility}
                         highlightedRecordId={highlightedRecordId}
                         onRecordHover={onRecordHover}
                         currentSquareCode={squareId}

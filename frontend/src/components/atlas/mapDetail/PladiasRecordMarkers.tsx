@@ -6,6 +6,8 @@ import './RecordMarkers.scss';
 
 interface PladiasRecordMarkersProps {
     records: (RecordPladias | RecordPladiasMinimal)[];
+    /** Kreslit kruhy prostorové přesnosti (buffer)? Vypnuto ztlumeným checkboxem v tabu. */
+    bufferVisible?: boolean;
     highlightedRecordId?: number | null;
     onRecordHover?: (recordId: number | null) => void;
     /** Kód aktuálního kvadrantu – jen jeho záznamy mají popup a interakce, okolní se jen vykreslují. */
@@ -18,7 +20,7 @@ const MARKER_CONFIG = {
     strokeColor: '#000000',
 };
 
-function PladiasRecordMarkers({records, highlightedRecordId, onRecordHover, currentSquareCode}: PladiasRecordMarkersProps) {
+function PladiasRecordMarkers({records, bufferVisible = true, highlightedRecordId, onRecordHover, currentSquareCode}: PladiasRecordMarkersProps) {
     const getValidationColor = (record: RecordPladias | RecordPladiasMinimal): string => {
         return record.validationStatusColor || '#808080';
     };
@@ -77,12 +79,14 @@ function PladiasRecordMarkers({records, highlightedRecordId, onRecordHover, curr
 
                 return (
                     <>
-                        <AccuracyCircle
-                            center={[record.latitude, record.longitude]}
-                            precisionMeters={record.gpsPrecision}
-                            strokeColor={MARKER_CONFIG.strokeColor}
-                            fillColor={color}
-                        />
+                        {bufferVisible && (
+                            <AccuracyCircle
+                                center={[record.latitude, record.longitude]}
+                                precisionMeters={record.gpsPrecision}
+                                strokeColor={MARKER_CONFIG.strokeColor}
+                                fillColor={color}
+                            />
+                        )}
                         <CircleMarker
                             key={record.id}
                             center={[record.latitude, record.longitude]}

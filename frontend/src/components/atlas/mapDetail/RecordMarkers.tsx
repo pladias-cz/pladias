@@ -1,11 +1,16 @@
 import {CircleMarker, Popup, Tooltip} from 'react-leaflet';
 import type {RecordGbifMinimal, ProjectType} from '@/models/AtlasRecords';
-import {EXTERNAL_MARKER_FILL_COLOR} from './recordSources';
+import {ALL_BUFFERS_VISIBLE, EXTERNAL_MARKER_FILL_COLOR, type RecordSourceBufferVisibility} from './recordSources';
 import AccuracyCircle from './AccuracyCircle';
 import './RecordMarkers.scss';
 
 interface RecordMarkersProps {
     records: RecordGbifMinimal[];
+    /**
+     * U kterých zdrojů se kreslí kruhy přesnosti (buffer); složka pro zdroj
+     * bez záznamů nemusí být vyplněná – default je kreslit vše.
+     */
+    bufferVisibility?: RecordSourceBufferVisibility;
     highlightedRecordId?: number | null;
     onRecordHover?: (recordId: number | null) => void;
     /** Kód aktuálního kvadrantu – jen jeho záznamy mají popup a interakce, okolní se jen vykreslují. */
@@ -25,7 +30,7 @@ const MARKER_CONFIG: Record<ProjectType, { shape: 'circle', baseRadius: number, 
     cbs: {shape: 'circle', baseRadius: 8, strokeColor: '#7030A0'},
 };
 
-function RecordMarkers({records, highlightedRecordId, onRecordHover, currentSquareCode}: RecordMarkersProps) {
+function RecordMarkers({records, bufferVisibility = ALL_BUFFERS_VISIBLE, highlightedRecordId, onRecordHover, currentSquareCode}: RecordMarkersProps) {
     const formatRecordLabel = (record: RecordGbifMinimal): string => {
         const parts: string[] = [];
         if (record.year) {
@@ -71,12 +76,14 @@ function RecordMarkers({records, highlightedRecordId, onRecordHover, currentSqua
 
                 return (
                     <>
-                        <AccuracyCircle
-                            center={[record.latitude, record.longitude]}
-                            precisionMeters={record.gpsPrecision}
-                            strokeColor={config.strokeColor}
-                            fillColor={EXTERNAL_MARKER_FILL_COLOR}
-                        />
+                        {bufferVisibility[record.project] && (
+                            <AccuracyCircle
+                                center={[record.latitude, record.longitude]}
+                                precisionMeters={record.gpsPrecision}
+                                strokeColor={config.strokeColor}
+                                fillColor={EXTERNAL_MARKER_FILL_COLOR}
+                            />
+                        )}
                         <CircleMarker
                             key={record.id}
                             center={[record.latitude, record.longitude]}

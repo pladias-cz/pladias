@@ -53,3 +53,10 @@
     margin: 0;
     cursor: pointer;
 }
+
+/* Buffer checkbox je druhořadý přepínač – menší a ztlumený, ale stále plně
+   klikatelný (opacity nesnižuje postih klikání). */
+.record-source-tab-title__check--buffer {
+    transform: scale(0.75);
+    opacity: 0.55;
+}

@@ -2,11 +2,14 @@ import {describe, expect, it} from 'vitest';
 import type {RecordsByProject, RecordGbifMinimal} from '@/models/AtlasRecords';
 import type {RecordPladias} from '@/models/RecordPladias';
 import {
+    ALL_BUFFERS_VISIBLE,
     ALL_SOURCES_VISIBLE,
     RECORD_SOURCES,
     availableRecordSources,
+    bufferedSourceIds,
     filterAndSortTableRecords,
     filterRecordsByVisibility,
+    parseSavedBufferVisibility,
     parseSavedVisibility,
     visibleSourceIds,
 } from './recordSources';
@@ -174,6 +177,36 @@ describe('recordSources', () => {
                 inaturalist: false,
                 cbs: false,
             });
+        });
+    });
+
+    describe('bufferedSourceIds', () => {
+        it('vrátí jen zdroje se zapnutým bufferem, v pořadí registry', () => {
+            expect(bufferedSourceIds({pladias: true, gbif: false, inaturalist: true, cbs: false}))
+                .toEqual(['pladias', 'inaturalist']);
+        });
+    });
+
+    describe('parseSavedBufferVisibility', () => {
+        it('vrátí null pro neplatný JSON a ne-pole', () => {
+            expect(parseSavedBufferVisibility(null)).toBeNull();
+            expect(parseSavedBufferVisibility('nesmysl')).toBeNull();
+            expect(parseSavedBufferVisibility('{"pladias":true}')).toBeNull();
+            expect(parseSavedBufferVisibility('["bflm"]')).toBeNull();
+        });
+
+        it('prázdné pole je validní – žádnému zdroji buffer nekreslit', () => {
+            expect(parseSavedBufferVisibility('[]')).toEqual({
+                pladias: false,
+                gbif: false,
+                inaturalist: false,
+                cbs: false,
+            });
+        });
+
+        it('parsovaná data jsou opakem seznamu ze bufferedSourceIds', () => {
+            const saved = JSON.stringify(bufferedSourceIds(ALL_BUFFERS_VISIBLE));
+            expect(parseSavedBufferVisibility(saved)).toEqual(ALL_BUFFERS_VISIBLE);
         });
     });
 });

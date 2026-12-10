@@ -4,7 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {PladiasRecordsTable} from './PladiasRecordsTable';
 import {ExternalRecordsTable} from './ExternalRecordsTable';
 import {Tabs, Tab} from 'react-bootstrap';
-import {availableRecordSources, type RecordSourceVisibility} from './recordSources';
+import {availableRecordSources, type RecordSourceBufferVisibility, type RecordSourceVisibility} from './recordSources';
 import {RecordSourceTabTitle} from './RecordSourceTabTitle';
 import {useInstanceConfig} from '@/context/InstanceConfigContext';
 import './InfoPanel.scss';
@@ -26,6 +26,9 @@ interface InfoPanelProps {
     /** Viditelnost skupin záznamů na mapě (checkboxy v hlavičkách tabů). */
     visibleProjects: RecordSourceVisibility;
     onToggleProjectVisibility: (project: ProjectType) => void;
+    /** Viditelnost kruhů přesnosti (bufferu) skupin na mapě (ztlumené checkboxy). */
+    bufferVisibility: RecordSourceBufferVisibility;
+    onToggleBufferVisibility: (project: ProjectType) => void;
     /** Aktivní tab zdrojů – řízený shora (mapa přepíná tab při hoveru markeru cizího zdroje). */
     activeSource: ProjectType;
     /** Přepnutí aktivního tabu klikem na hlavičku. */
@@ -43,6 +46,8 @@ export function InfoPanel({
                               onRecordUpdated,
                               visibleProjects,
                               onToggleProjectVisibility,
+                              bufferVisibility,
+                              onToggleBufferVisibility,
                               activeSource,
                               onSelectSource
                           }: InfoPanelProps) {
@@ -79,6 +84,8 @@ export function InfoPanel({
                                         count={records[source.id].length}
                                         visible={visibleProjects[source.id]}
                                         onToggleVisibility={onToggleProjectVisibility}
+                                        bufferVisible={bufferVisibility[source.id]}
+                                        onToggleBufferVisibility={onToggleBufferVisibility}
                                     />
                                 )}
                             >

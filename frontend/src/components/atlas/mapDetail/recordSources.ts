@@ -56,6 +56,17 @@ export type RecordSourceVisibility = Record<ProjectType, boolean>;
 /** Výchozí stav – všechny skupiny na mapě viditelné. */
 export const ALL_SOURCES_VISIBLE: RecordSourceVisibility = {pladias: true, gbif: true, inaturalist: true, cbs: true};
 
+/**
+ * Viditelnost kruhů prostorové přesnosti (bufferu) skupin záznamů na mapě
+ * (druhý, ztlumený checkbox v hlavičkách tabů). Je to nezávislý režim na
+ * viditelnosti zdrojů – `RecordSourceVisibility` je jiný typ i se stejným
+ * tvarem, prohození obou přepínačů v props tak zachytí TypeScript.
+ */
+export type RecordSourceBufferVisibility = Record<ProjectType, boolean>;
+
+/** Výchozí stav – buffer (kruh přesnosti) se kreslí u všech skupin. */
+export const ALL_BUFFERS_VISIBLE: RecordSourceBufferVisibility = {pladias: true, gbif: true, inaturalist: true, cbs: true};
+
 /** Seznam viditelných zdrojů – formát pro perzistenci do user settings. */
 export function visibleSourceIds(visibility: RecordSourceVisibility): ProjectType[] {
     return RECORD_SOURCES.filter(source => visibility[source.id]).map(source => source.id);
@@ -131,6 +142,42 @@ function compareQuadrantLetters(a: string | null, b: string | null): number {
  * klíče se odfiltrují.
  */
 export function parseSavedVisibility(saved: string | null): RecordSourceVisibility | null {
+    if (!saved) {
+        return null;
+    }
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(saved);
+    } catch {
+        return null;
+    }
+    if (!Array.isArray(parsed)) {
+        return null;
+    }
+    const known = parsed.filter((id): id is ProjectType =>
+        typeof id === 'string' && RECORD_SOURCES.some(source => source.id === id));
+    if (known.length === 0 && parsed.length > 0) {
+        return null;
+    }
+    return {
+        pladias: known.includes('pladias'),
+        gbif: known.includes('gbif'),
+        inaturalist: known.includes('inaturalist'),
+        cbs: known.includes('cbs'),
+    };
+}
+
+/** Seznam zdrojů se zapnutým bufferem – formát pro perzistenci do user settings. */
+export function bufferedSourceIds(visibility: RecordSourceBufferVisibility): ProjectType[] {
+    return RECORD_SOURCES.filter(source => visibility[source.id]).map(source => source.id);
+}
+
+/**
+ * Parsování uložené viditelnosti bufferu – stejný vzor jako `parseSavedVisibility`
+ * (JSON seznam zdrojů se zapnutým bufferem). Vrací null pro nevalidní data,
+ * prázdné pole znamená „žádný skupině buffer nekreslit“.
+ */
+export function parseSavedBufferVisibility(saved: string | null): RecordSourceBufferVisibility | null {
     if (!saved) {
         return null;
     }

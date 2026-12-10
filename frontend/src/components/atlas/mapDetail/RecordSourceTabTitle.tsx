@@ -11,19 +11,32 @@ interface RecordSourceTabTitleProps {
     visible: boolean;
     /** Přepnutí viditelnosti na mapě (checkbox v hlavičce). */
     onToggleVisibility: (project: ProjectType) => void;
+    /** Zobrazují se u záznamů zdroje kruhy přesnosti (buffer)? */
+    bufferVisible: boolean;
+    /** Přepnutí kreslení bufferu (druhý, ztlumený checkbox v hlavičce). */
+    onToggleBufferVisibility: (project: ProjectType) => void;
 }
 
 /**
  * Hlavička tabu jednoho zdroje záznamů – obsah `title` prop react-bootstrap
- * Tabu. Nese checkbox „zobrazit na mapě", tečku (miniaturu markerů daného
- * zdroje na mapě – šedá výplň, okraj v barvě okraje markerů zdroje) a počet
- * záznamů. Klik na checkbox nesmí
+ * Tabu. Nese checkbox „zobrazit na mapě“, druhý (ztlumený) checkbox „zobrazit
+ * buffer přesnosti“, tečku (miniaturu markerů daného zdroje na mapě – šedá
+ * výplň, okraj v barvě okraje markerů zdroje) a počet záznamů. Klik na
+ * checkbox nesmí
  * přepnout aktivní tab – react-bootstrap Tabs poslouchá klik na celé hlavičce
- * (nav-link), proto obal checkboxu zastavuje propagaci (stopPropagation).
+ * (nav-link), proto obal checkboxů zastavuje propagaci (stopPropagation).
  */
-export function RecordSourceTabTitle({source, count, visible, onToggleVisibility}: RecordSourceTabTitleProps) {
+export function RecordSourceTabTitle({
+    source,
+    count,
+    visible,
+    onToggleVisibility,
+    bufferVisible,
+    onToggleBufferVisibility,
+}: RecordSourceTabTitleProps) {
     const {t} = useTranslation();
     const showOnMapLabel = t('atlas.mapDetail.showOnMap', {source: source.label});
+    const showBufferLabel = t('atlas.mapDetail.showBuffer', {source: source.label});
 
     return (
         <span className="record-source-tab-title">
@@ -35,6 +48,14 @@ export function RecordSourceTabTitle({source, count, visible, onToggleVisibility
                     onChange={() => onToggleVisibility(source.id)}
                     aria-label={showOnMapLabel}
                     title={showOnMapLabel}
+                />
+                <input
+                    type="checkbox"
+                    className="form-check-input record-source-tab-title__check--buffer"
+                    checked={bufferVisible}
+                    onChange={() => onToggleBufferVisibility(source.id)}
+                    aria-label={showBufferLabel}
+                    title={showBufferLabel}
                 />
             </span>
             <span

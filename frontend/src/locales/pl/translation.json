@@ -324,6 +324,7 @@
       "records": "Rekordy",
       "revisedHerbariumLabel": "Zrewidowany zielnik",
       "showOnMap": "Pokaż {{source}} na mapie",
+      "showBuffer": "Pokaż bufor dokładności {{source}}",
       "source": "Źródło",
       "sourceLower": "źródło",
       "square": "kwadrat",

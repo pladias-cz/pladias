@@ -325,6 +325,7 @@
       "records": "Records",
       "revisedHerbariumLabel": "Revised herbarium",
       "showOnMap": "Show {{source}} on the map",
+      "showBuffer": "Show {{source}} accuracy buffer",
       "source": "Source",
       "sourceLower": "source",
       "square": "grid cell",

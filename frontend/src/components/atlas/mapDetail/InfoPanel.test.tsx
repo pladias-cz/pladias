@@ -6,7 +6,7 @@ import type {RecordsByProject} from '@/models/AtlasRecords';
 import type {InstanceConfigData} from '@/models/InstanceConfig';
 import {InstanceConfigProvider} from '@/context/InstanceConfigContext';
 import {InfoPanel} from './InfoPanel';
-import {ALL_SOURCES_VISIBLE} from './recordSources';
+import {ALL_BUFFERS_VISIBLE, ALL_SOURCES_VISIBLE} from './recordSources';
 import '@/i18n/i18n';
 
 /**
@@ -52,6 +52,8 @@ function renderPanel(props: Partial<InfoPanelProps> = {}, config: InstanceConfig
                 records={makeRecords(2, 1, 0, 3)}
                 visibleProjects={ALL_SOURCES_VISIBLE}
                 onToggleProjectVisibility={vi.fn()}
+                bufferVisibility={ALL_BUFFERS_VISIBLE}
+                onToggleBufferVisibility={vi.fn()}
                 activeSource="pladias"
                 onSelectSource={vi.fn()}
                 {...props}
@@ -128,10 +130,39 @@ describe('InfoPanel', () => {
     it('checkboxy odrážejí předanou viditelnost zdrojů', () => {
         renderPanel({visibleProjects: {pladias: true, gbif: false, inaturalist: true, cbs: true}});
 
-        expect(within(screen.getByRole('tab', {name: /PLADIAS/})).getByRole('checkbox')).toBeChecked();
-        expect(within(screen.getByRole('tab', {name: /GBIF/})).getByRole('checkbox')).not.toBeChecked();
-        expect(within(screen.getByRole('tab', {name: /iNaturalist/})).getByRole('checkbox')).toBeChecked();
-        expect(within(screen.getByRole('tab', {name: /ČBS/})).getByRole('checkbox')).toBeChecked();
+        expect(within(screen.getByRole('tab', {name: /PLADIAS/})).getByRole('checkbox', {name: 'Zobrazit PLADIAS na mapě'})).toBeChecked();
+        expect(within(screen.getByRole('tab', {name: /GBIF/})).getByRole('checkbox', {name: 'Zobrazit GBIF na mapě'})).not.toBeChecked();
+        expect(within(screen.getByRole('tab', {name: /iNaturalist/})).getByRole('checkbox', {name: 'Zobrazit iNaturalist na mapě'})).toBeChecked();
+        expect(within(screen.getByRole('tab', {name: /ČBS/})).getByRole('checkbox', {name: 'Zobrazit ČBS na mapě'})).toBeChecked();
+    });
+
+    it('klik na buffer checkbox přepne buffer zdroje a nepřepne aktivní tab', async () => {
+        const user = userEvent.setup();
+        const onToggleProjectVisibility = vi.fn();
+        const onToggleBufferVisibility = vi.fn();
+        renderPanel({onToggleProjectVisibility, onToggleBufferVisibility});
+
+        const gbifTab = screen.getByRole('tab', {name: /GBIF/});
+        const bufferCheckbox = within(gbifTab).getByRole('checkbox', {name: 'Zobrazit buffer přesnosti GBIF'});
+        await user.click(bufferCheckbox);
+
+        expect(onToggleBufferVisibility).toHaveBeenCalledTimes(1);
+        expect(onToggleBufferVisibility).toHaveBeenCalledWith('gbif');
+        expect(onToggleProjectVisibility).not.toHaveBeenCalled();
+        // klik na checkbox nesmí přepnout aktivní tab (stopPropagation)
+        expect(screen.getByRole('tab', {name: /PLADIAS/})).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('buffer checkboxy odrážejí předanou viditelnost bufferu nezávisle na zdrojích', () => {
+        renderPanel({
+            visibleProjects: {pladias: true, gbif: true, inaturalist: true, cbs: true},
+            bufferVisibility: {pladias: true, gbif: false, inaturalist: true, cbs: false},
+        });
+
+        expect(within(screen.getByRole('tab', {name: /GBIF/})).getByRole('checkbox', {name: 'Zobrazit buffer přesnosti GBIF'})).not.toBeChecked();
+        expect(within(screen.getByRole('tab', {name: /GBIF/})).getByRole('checkbox', {name: 'Zobrazit GBIF na mapě'})).toBeChecked();
+        expect(within(screen.getByRole('tab', {name: /ČBS/})).getByRole('checkbox', {name: 'Zobrazit buffer přesnosti ČBS'})).not.toBeChecked();
+        expect(within(screen.getByRole('tab', {name: /PLADIAS/})).getByRole('checkbox', {name: 'Zobrazit buffer přesnosti PLADIAS'})).toBeChecked();
     });
 
     it('při načítání zobrazí spinner a ne taby', () => {

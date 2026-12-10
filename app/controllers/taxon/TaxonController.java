@@ -2,7 +2,6 @@ package controllers.taxon;
 
 import controllers.ControllerBase;
 import controllers.security.Authorized;
-import dto.SynonymDto;
 import dto.TaxonDto;
 import models.*;
 import models.Record;
@@ -11,6 +10,8 @@ import play.mvc.Http;
 import play.mvc.Result;
 import play.mvc.Security;
 import service.taxon.ITaxonService;
+import service.taxon.SynonymListingService;
+import service.taxon.SynonymPublicationService;
 import service.taxon.TaxonSearchService;
 import utils.JsonResult;
 import utils.SessionUtils;
@@ -19,7 +20,6 @@ import utils.TaxonUtils;
 import javax.inject.Inject;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Security.Authenticated(Authorized.class)
 public class TaxonController extends ControllerBase {
@@ -27,6 +27,9 @@ public class TaxonController extends ControllerBase {
     public static final Integer MIN_PREFIX_LENGHT = 2;
     @Inject
     private ITaxonService taxonService;
+
+    private final SynonymListingService synonymListingService = new SynonymListingService();
+    private final SynonymPublicationService synonymPublicationService = new SynonymPublicationService();
 
     protected boolean validPrefix(String prefix) {
         return prefix != null && prefix.length() >= MIN_PREFIX_LENGHT;
@@ -54,28 +57,14 @@ public class TaxonController extends ControllerBase {
             return notFound(JsonResult.error("Taxon not found"));
         }
 
-        List synonyms = TaxonSynonym.find().query().where().eq("taxon_id", taxon.getId()).orderBy("id")
-            // .setMaxRows(20)
-            .findList().stream().map(t -> {
-                SynonymDto dto = new SynonymDto();
-                dto.setId(t.getId());
-                dto.setTaxonId(t.getTaxon().getId());
-                dto.setName(t.getNameLat());
-                dto.setNameHtml(t.getNameHtml());
-                dto.setSuffix(t.getSuffix());
-                dto.setAutocomplete(t.isAutocomplete());
-                dto.setPublication(Math.toIntExact(t.getPublication().getId()));
-                return dto;
-            })
-            //.toList(); //java 16+
-            .collect(Collectors.toList());
+        List synonyms = synonymListingService.orderedByPublication(taxon.getId());
 
         return ok(JsonResult.buildSuccess(synonyms));
     }
 
     public Result getPublications() {
 
-        return ok(JsonResult.buildSuccess(Publication.getAll()));
+        return ok(JsonResult.buildSuccess(synonymPublicationService.orderedOptions()));
     }
 
     public Result getDirectChildren(long id) {

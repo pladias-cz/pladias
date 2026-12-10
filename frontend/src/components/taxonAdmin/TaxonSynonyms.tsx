@@ -44,8 +44,6 @@ export default function TaxonSynonyms({taxon, cacheKey}: Props) {
        LOAD DATA
     ========================= */
 
-    // synonyma – bez cache (sekce J); cacheKey (verze taxonu) v klíči zajistí
-    // čerstvá data po mutacích taxonu
     const synonymsQueryKey = useMemo(
         () => ['taxonSynonyms', taxon.id, cacheKey],
         [taxon.id, cacheKey],

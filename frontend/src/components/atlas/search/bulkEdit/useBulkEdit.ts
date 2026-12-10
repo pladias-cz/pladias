@@ -36,7 +36,7 @@ import {runBulkOperationSequential, type BulkRecordVersion} from '../bulkEditOpe
 import {isValidDateValue} from './valueParsing';
 import {formatCoord, parseCoordinatePair} from '@/core/coordinates/coordinateParsing';
 import type {BulkOperationSummary, SemaforOption} from './types';
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from '../advanced/searchTypes';
 
 /** Bezpečnostní strop dávky – nad limit raději upravit ručně po menších kusech. */
 export const MAX_BULK_EDIT_RECORDS = 1000;

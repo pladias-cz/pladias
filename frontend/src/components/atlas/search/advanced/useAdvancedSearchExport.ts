@@ -11,7 +11,7 @@ import {downloadBlob} from '@/core/dataTable/export';
 import {ApiError} from '@/services/apiClient';
 import {notifyApiError} from '@/stores/notificationStore';
 import {exportSearchExcel} from '@/services/searchApi';
-import {EXCEL_EXPORT_PAGE_SIZE} from '../searchRequest';
+import {EXCEL_EXPORT_PAGE_SIZE} from './searchRequest';
 
 export function useAdvancedSearchExport() {
     const {t} = useTranslation();

@@ -177,7 +177,7 @@
         "map": "Karte",
         "table": "Tabelle"
       },
-      "title": "Erweiterte Suche"
+      "title": "Suche nach Datensätzen"
     },
     "controls": {
       "title": "Liste der Kontrollen"
@@ -687,8 +687,7 @@
         "noRecords": "Keine Datensätze",
         "page": "Seite {{page}}",
         "previous": "Zurück"
-      },
-      "title": "Suche nach Datensätzen"
+      }
     },
     "taxesList": {
       "title": "Liste der zugewiesenen Taxa"
@@ -836,7 +835,7 @@
   },
   "menu": {
     "atlas": {
-      "advancedSearch": "Erweiterte Suche",
+      "advancedSearch": "Suche nach Datensätzen",
       "bulkEdit": "Sammelbearbeitungen",
       "dropdown": "Karten",
       "import": "Datenimport",
@@ -845,7 +844,6 @@
       "listOfImports": "Liste der Importe",
       "listOfTaxa": "Liste der zugewiesenen Taxa",
       "newComments": "Ungelesene Kommentare",
-      "search": "Suche nach Datensätzen",
       "selectTaxon": "Kartenvorbereitung"
     },
     "atlasAdmin": {

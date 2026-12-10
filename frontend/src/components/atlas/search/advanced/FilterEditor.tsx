@@ -17,7 +17,7 @@ import type {TaxonId} from '@/models/TaxonId';
 import {isCheckboxChecked, type CheckboxOption, type FilterDefinition} from './filterRegistry';
 import {PolygonMapEditor} from './PolygonMapEditor';
 import type {FilterValue, RangeValue} from './types';
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from './searchTypes';
 
 /**
  * Seznam id (pladiasId, flag idList v registru): jakákoli sekvence znaků

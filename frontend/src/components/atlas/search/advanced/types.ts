@@ -2,7 +2,7 @@
  * Sdílené typy pokročilého vyhledávání (atlas/search/advanced).
  */
 
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from './searchTypes';
 
 /** Druh vstupu filtru – určuje vykreslení ve FilterEditoru a tvar hodnoty. */
 export type FilterKind =

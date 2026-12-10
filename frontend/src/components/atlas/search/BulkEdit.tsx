@@ -15,7 +15,7 @@ import type {TaxonId} from '@/models/TaxonId';
 import type {RecordPladias} from '@/models';
 import {useBulkEdit} from './bulkEdit/useBulkEdit';
 import {BulkEditBatchStatus, BulkEditFieldRow, PositionBufferFields} from './bulkEdit/components';
-import type {TypeaheadOption} from './types';
+import type {TypeaheadOption} from './advanced/searchTypes';
 import './BulkEdit.scss';
 
 type BulkEditProps = {

@@ -16,7 +16,7 @@ import {FilterChipRow} from './FilterChipRow';
 import {useAdvancedSearchStore} from './advancedSearchStore';
 import {defaultFilterValues, FILTER_DEFINITIONS, type TypeaheadSource} from './filterRegistry';
 import type {FilterId} from './types';
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from './searchTypes';
 
 /** Zachycený handler kliku mapy editoru polygonu (mock react-leaflet). */
 type MapEvent = {latlng: {lat: number; lng: number}};

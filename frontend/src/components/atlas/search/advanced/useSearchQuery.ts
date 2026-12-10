@@ -17,7 +17,7 @@ import {
     getExportTypeFromPayload,
     resolvePageSize,
     shouldForceCount,
-} from '../searchRequest';
+} from './searchRequest';
 
 export type SearchPayloadEntries = Array<[string, FormDataEntryValue]>;
 
@@ -206,5 +206,5 @@ export function useSearchQuery() {
     };
 }
 
-/** Typ vráceného objektu useSearchQuery (pro props podkomponent – vzor useSearchFilters). */
+/** Typ vráceného objektu useSearchQuery (pro props podkomponent). */
 export type SearchQuery = ReturnType<typeof useSearchQuery>;

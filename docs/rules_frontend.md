@@ -55,7 +55,7 @@ Nesplnění → přesměrování na `/unauthorized`.
 | Route | Modul | Role (ProtectedRoute) |
 |---|---|---|
 | `/` (Home), `/unauthorized`, `/user/docs` | – | přihlášený |
-| `/atlas/newComments`, `/atlas/search`, `/atlas/listOfControls`, `/atlas/listOfImports`, `/atlas/listOfTaxa`, `/atlas/import`, `/atlas/importCSV`, `/atlas/mapMain/:taxonId`, `/atlas/mapPreview/:taxonId/:type`, `/atlas/mapDetail/:taxonId/:squareId`, `/atlas/record/:recordId` | atlas | **žádná role** – každý přihlášený |
+| `/atlas/newComments`, `/atlas/advancedSearch` (starší `/atlas/search` jen redirect), `/atlas/listOfControls`, `/atlas/listOfImports`, `/atlas/listOfTaxa`, `/atlas/import`, `/atlas/importCSV`, `/atlas/mapMain/:taxonId`, `/atlas/mapPreview/:taxonId/:type`, `/atlas/mapDetail/:taxonId/:squareId`, `/atlas/record/:recordId` | atlas | **žádná role** – každý přihlášený |
 | `/atlasAdmin/listOfImports`, `/atlasAdmin/listOfUsers`, `/atlasAdmin/listOfTaxa` | atlas | `isMapAdmin` |
 | `/biblio/search` | biblio | žádná role |
 | `/measurements/general`, `/datatypes`, `/aggregationTypes`, `/data`, `/export`, `/backup`, `/features/:featureId` | measurements | **žádná role** – každý přihlášený |
@@ -121,7 +121,7 @@ Vše probíhá přes hook `useRecordQuickUpdates` – optimistická změna, PATC
 
 ## Vyhledávání a hromadná editace (BulkEdit)
 
-### Vyhledávání (`SearchForm.tsx`)
+### Vyhledávání záznamů (`/atlas/advancedSearch`, `components/atlas/search/advanced/`)
 
 - **Kdo smí:** každý přihlášený uživatel s atlas modulem; výsledky obsahují `canEditCommonFields`/`canEditValidationFields` per záznam, podle kterých se (i zde) řídí viditelnost rychlých editací.
 - **Excel export:** tlačítko vidí všichni a exportuje stejná data jako tabulka (bez omezení podle rolí); titulek
@@ -129,7 +129,9 @@ Vše probíhá přes hook `useRecordQuickUpdates` – optimistická změna, PATC
   Obě cesty (`useSearchQuery` i `useAdvancedSearchExport`) mají stejnou pojistku: 0B tělo = chyba
   (`atlas.search.form.excelExportEmptyFile`) a nulový počet exportovaných řádků hlásí
   `atlas.search.form.excelExportedNone`, nikdy „úspěch".
-- **Reset z hlavního menu:** položka „Vyhledávání“ funguje i na už otevřené stránce vyhledávání – klik resetuje výsledky i filtry (stejně jako tlačítko „Nové hledání“); řeší `useSearchResetOnNavigate` nad `location.key`.
+- **Starší cesta `/atlas/search`** je jen `<Navigate to="/atlas/advancedSearch" replace/>` v `App.tsx`
+  (zalovené záložky a externí odkazy zůstanou funkční); samostatný formulářový page i `useSearchResetOnNavigate`
+  byly odstraněny spolu s ním.
 
 ### BulkEdit
 
@@ -289,7 +291,7 @@ Heartbeat (`GET /api/react/infoGlobal`) i přihlašovací stránka nadále zobra
 | Seznam uživatelů – jména (`GET /api/react/users-minimal`) | formulář uploadu traitů, hledání (nálezce/autoři) | **žádný** – každý přihlášený |
 | Data traitů (`/measurement/trait/download/...`) | odkazy v TraitTable | server flag `canDownload` |
 | Detailní export traitů | odkaz v TraitTable | server flag `canExport` |
-| Výsledky vyhledávání záznamů | SearchForm | každý přihlášený; obsah (citlivá pole, `canEditCommonFields`/`canEditValidationFields`) určuje backend per záznam |
+| Výsledky vyhledávání záznamů | advanced search (`AdvancedSearch.tsx`) | každý přihlášený; obsah (citlivá pole, `canEditCommonFields`/`canEditValidationFields`) určuje backend per záznam |
 | Historie a komentáře záznamu | Record.tsx | každý přihlášený |
 | Přehledy map (mapMain, mapDetail, PNG) | atlas | každý přihlášený s atlas modulem |
 | Downloads (`/downloads`) | DownloadsIndex | bez role (přihlášený) |

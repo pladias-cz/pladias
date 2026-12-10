@@ -9,10 +9,10 @@
 import {lazy, Suspense, useState, type ReactNode} from 'react';
 import {Button, Form, Offcanvas, Tab, Tabs} from 'react-bootstrap';
 import {useTranslation} from 'react-i18next';
-import {SearchResultsView} from '../components/SearchResultsView';
+import {SearchResultsView} from './SearchResultsView';
 import {ResultsMap} from './ResultsMap';
-import type {SearchQuery} from '../hooks/useSearchQuery';
-import {PAGE_SIZE_OPTIONS} from '../searchRequest';
+import type {SearchQuery} from './useSearchQuery';
+import {PAGE_SIZE_OPTIONS} from './searchRequest';
 
 /** Dashboard widgety (recharts ~100+ kB) – chunk se stáhne až při prvním otevření tabu. */
 const ResultsDashboard = lazy(() => import('./ResultsDashboard'));

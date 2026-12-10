@@ -7,8 +7,8 @@
  * hodnota zůstává ve store a po znovuzobrazení se vrátí na chip.
  */
 
-import {BROWSER_EXPORT_TYPE} from '../searchRequest';
-import type {SearchPayloadEntries} from '../hooks/useSearchQuery';
+import {BROWSER_EXPORT_TYPE} from './searchRequest';
+import type {SearchPayloadEntries} from './useSearchQuery';
 import {FILTER_DEFINITIONS, filterAppliesToInstance, isCheckboxChecked, type FilterDefinition} from './filterRegistry';
 import type {FilterId, FilterValue, FilterValues, RangeValue} from './types';
 

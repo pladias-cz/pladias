@@ -15,7 +15,7 @@ import {
     getPhytochorions,
     getProjects,
 } from '@/services/searchApi';
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from './searchTypes';
 
 export function useSearchOptions() {
     const {t} = useTranslation();

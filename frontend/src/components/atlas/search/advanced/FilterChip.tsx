@@ -16,7 +16,7 @@ import {formatFilterValue, getCompanionFilter} from './filterRegistry';
 import type {FilterDefinition} from './filterRegistry';
 import {FilterEditor} from './FilterEditor';
 import type {FilterValue} from './types';
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from './searchTypes';
 
 /** O kolik ms po opuštění chipu/popoveru se popover zavře (přesun myši mezi nimi). */
 const CLOSE_DELAY_MS = 150;

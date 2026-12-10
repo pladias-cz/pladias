@@ -12,7 +12,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import '@/i18n/i18n';
 import type {RecordPladias} from '@/models';
 import {ResultsTabs} from './ResultsTabs';
-import type {SearchQuery} from '../hooks/useSearchQuery';
+import type {SearchQuery} from './useSearchQuery';
 
 vi.mock('@/components/atlas/mapDetail/PladiasRecordsTable', () => ({
     PladiasRecordsTable: () => <div data-testid="records-table"/>,

@@ -14,7 +14,7 @@ import {useTranslation} from 'react-i18next';
 import {PladiasRecordsTable} from '@/components/atlas/mapDetail/PladiasRecordsTable';
 import type {RecordPladias} from '@/models';
 import {DataRowCount, DataTablePagination} from '@/core/dataTable';
-import {computeTotalPages} from '../searchRequest';
+import {computeTotalPages} from './searchRequest';
 
 interface SearchResultsViewProps {
     records: RecordPladias[];

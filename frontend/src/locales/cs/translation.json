@@ -177,7 +177,7 @@
         "map": "Mapa",
         "table": "Tabulka"
       },
-      "title": "Pokročilé vyhledávání"
+      "title": "Vyhledávání záznamů"
     },
     "controls": {
       "title": "Seznam kontrol"
@@ -687,8 +687,7 @@
         "noRecords": "Žádné záznamy",
         "page": "Strana {{page}}",
         "previous": "Předchozí"
-      },
-      "title": "Vyhledávání záznamů"
+      }
     },
     "taxesList": {
       "title": "Seznam přidělených taxonů"
@@ -836,7 +835,7 @@
   },
   "menu": {
     "atlas": {
-      "advancedSearch": "Pokročilé vyhledávání",
+      "advancedSearch": "Vyhledávání záznamů",
       "bulkEdit": "Hromadné úpravy",
       "dropdown": "Mapy",
       "import": "Import dat",
@@ -845,7 +844,6 @@
       "listOfImports": "Seznam importů",
       "listOfTaxa": "Seznam přidělených taxonů",
       "newComments": "Nepřečtené komentáře",
-      "search": "Vyhledávání záznamů",
       "selectTaxon": "Příprava mapy"
     },
     "atlasAdmin": {

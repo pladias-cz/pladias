@@ -73,16 +73,16 @@ const FieldRow = ({ label, value }) => { ... };
 Pages are thin orchestrators — no business logic, only composition of hooks and components:
 
 ```typescript
-export default function AtlasSearch() {
+export default function AtlasRecord() {
     // Use hooks for data fetching and state
-    const { results, loading, error } = useAtlasSearch(searchParams);
+    const { record, loading, error } = useAtlasRecord(recordId);
 
     // Compose components
     return (
-        <div className="atlas-search">
-            <SearchForm onSubmit={handleSearch} />
+        <div className="atlas-record">
+            <RecordHeader record={record} />
             {loading && <LoadingSpinner />}
-            {!loading && <ResultsList items={results} />}
+            {!loading && <RecordDetails items={record.details} />}
         </div>
     );
 }
@@ -91,7 +91,7 @@ export default function AtlasSearch() {
 ### Hooks
 
 #### Location & Naming
-- Hooks used across features live in `src/hooks/` (the shared layer); single-feature hooks live in the feature's own directory (e.g. `components/atlas/search/hooks/`). A hook another feature imports belongs in `src/hooks/` – never import from inside another feature's internals.
+- Hooks used across features live in `src/hooks/` (the shared layer); single-feature hooks live in the feature's own directory (e.g. `components/atlas/search/advanced/`). A hook another feature imports belongs in `src/hooks/` – never import from inside another feature's internals.
 - File name = hook name (camelCase).
 - Examples: `useTaxonUpdates.ts` (shared, `src/hooks/`), `useSearchQuery.ts` (feature-local)
 

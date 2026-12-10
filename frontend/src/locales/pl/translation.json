@@ -177,7 +177,7 @@
         "map": "Mapa",
         "table": "Tabela"
       },
-      "title": "Wyszukiwanie zaawansowane"
+      "title": "Wyszukiwanie rekordów"
     },
     "controls": {
       "title": "Lista kontroli"
@@ -686,8 +686,7 @@
         "noRecords": "Brak rekordów",
         "page": "Strona {{page}}",
         "previous": "Poprzednia"
-      },
-      "title": "Wyszukiwanie rekordów"
+      }
     },
     "taxesList": {
       "title": "Lista przydzielonych taksonów"
@@ -835,7 +834,7 @@
   },
   "menu": {
     "atlas": {
-      "advancedSearch": "Wyszukiwanie zaawansowane",
+      "advancedSearch": "Wyszukiwanie rekordów",
       "bulkEdit": "Edycje masowe",
       "dropdown": "Mapy",
       "import": "Import danych",
@@ -844,7 +843,6 @@
       "listOfImports": "Lista importów",
       "listOfTaxa": "Lista przydzielonych taksonów",
       "newComments": "Nieprzeczytane komentarze",
-      "search": "Wyszukiwanie rekordów",
       "selectTaxon": "Przygotowanie mapy"
     },
     "atlasAdmin": {

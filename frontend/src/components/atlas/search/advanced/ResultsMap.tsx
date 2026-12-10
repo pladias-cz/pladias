@@ -14,8 +14,8 @@ import {useQuery} from '@tanstack/react-query';
 import {CircleMarker, Tooltip} from 'react-leaflet';
 import {Layer, MapCanvas} from '@/core/mapLayers';
 import {searchQuadrants} from '@/services/searchApi';
-import {buildSearchFormData} from '../searchRequest';
-import type {SearchPayloadEntries} from '../hooks/useSearchQuery';
+import {buildSearchFormData} from './searchRequest';
+import type {SearchPayloadEntries} from './useSearchQuery';
 
 /** Vrstvy jako v MapPreview: podklad + mřížka kvadrantů + interaktivní čtverce. */
 const GRID_LAYERS = ['osm', 'technical_quadrants', 'interactive_squares'];

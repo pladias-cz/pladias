@@ -17,7 +17,7 @@ import {AddFilterPopover} from './AddFilterPopover';
 import {FilterChip} from './FilterChip';
 import {compareFiltersByCategory, getCompanionFilter, type FilterDefinition, type TypeaheadSource} from './filterRegistry';
 import type {FilterId, FilterValue} from './types';
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from './searchTypes';
 
 interface FilterChipRowProps {
     /** Aplikovatelné filtry (bez companion) v pořadí registru. */

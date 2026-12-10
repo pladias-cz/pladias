@@ -177,7 +177,7 @@
         "map": "Map",
         "table": "Table"
       },
-      "title": "Advanced search"
+      "title": "Record search"
     },
     "controls": {
       "title": "List of controls"
@@ -687,8 +687,7 @@
         "noRecords": "No records",
         "page": "Page {{page}}",
         "previous": "Previous"
-      },
-      "title": "Record search"
+      }
     },
     "taxesList": {
       "title": "List of assigned taxa"
@@ -836,7 +835,7 @@
   },
   "menu": {
     "atlas": {
-      "advancedSearch": "Advanced search",
+      "advancedSearch": "Record search",
       "bulkEdit": "Bulk edits",
       "dropdown": "Maps",
       "import": "Data import",
@@ -845,7 +844,6 @@
       "listOfImports": "List of imports",
       "listOfTaxa": "List of assigned taxa",
       "newComments": "Unread comments",
-      "search": "Record search",
       "selectTaxon": "Map preparation"
     },
     "atlasAdmin": {

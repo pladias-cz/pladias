@@ -91,8 +91,6 @@ const MainMenu = React.forwardRef<HTMLDivElement>(function MainMenu(_props, ref)
                                     <NavDropdown.Item as={NavLink}
                                                       to="/atlas/newComments">{t('menu.atlas.newComments')}</NavDropdown.Item>
                                     <NavDropdown.Item as={NavLink}
-                                                      to="/atlas/search">{t('menu.atlas.search')}</NavDropdown.Item>
-                                    <NavDropdown.Item as={NavLink}
                                                       to="/atlas/advancedSearch">{t('menu.atlas.advancedSearch')}</NavDropdown.Item>
                                     <NavDropdown.Divider/>
                                     <NavDropdown.Item as={NavLink}

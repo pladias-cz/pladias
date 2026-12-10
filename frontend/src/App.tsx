@@ -1,5 +1,5 @@
 import {lazy, Suspense, useEffect} from 'react';
-import {BrowserRouter, Route, Routes} from 'react-router-dom';
+import {BrowserRouter, Navigate, Route, Routes} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import Layout from './Layout';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -18,7 +18,6 @@ const UnauthorizedPage = lazy(() => import('./pages/Unauthorized'));
 
 // Atlas
 const NewComments = lazy(() => import('./pages/atlas/NewComments'));
-const AtlasSearch = lazy(() => import('./pages/atlas/Search'));
 const AtlasAdvancedSearch = lazy(() => import('./pages/atlas/AdvancedSearch'));
 const ListOfControls = lazy(() => import('./pages/atlas/ListOfControls'));
 const AtlasListOfImports = lazy(() => import('./pages/atlas/ListOfImports'));
@@ -132,11 +131,8 @@ export default function App() {
                                                                               <NewComments/>
                                                                           </ProtectedRoute>
                                                                       }/>
-                                            <Route path="search" element={
-                                                                      <ProtectedRoute requiredModule="atlas">
-                                                                         <AtlasSearch/>
-                                                                     </ProtectedRoute>
-                                                                 }/>
+                                            {/* starší záložka/odkaz „Vyhledávání“ → pokročilé vyhledávání */}
+                                            <Route path="search" element={<Navigate to="/atlas/advancedSearch" replace/>}/>
                                             <Route path="advancedSearch" element={
                                                                              <ProtectedRoute requiredModule="atlas">
                                                                                  <AtlasAdvancedSearch/>

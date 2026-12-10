@@ -4,7 +4,7 @@
  */
 
 import {Typeahead} from 'react-bootstrap-typeahead';
-import type {TypeaheadOption} from '../types';
+import type {TypeaheadOption} from './searchTypes';
 
 interface TypeaheadFilterFieldProps {
     /** Tooltip celého řádku (nápověda pole). */

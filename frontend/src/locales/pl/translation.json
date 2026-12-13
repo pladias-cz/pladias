@@ -1132,6 +1132,7 @@
       "title": "Przeniesienie taksonu {{name}}"
     },
     "ordering": {
+      "dragHandle": "Przeciągnij, aby zmienić kolejność",
       "loadFailed": "Nie udało się wczytać potomków taksonu",
       "reorderFailed": "Zmiana kolejności nie powiodła się",
       "title": "Porządkowanie potomków"

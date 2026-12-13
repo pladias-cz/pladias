@@ -1133,6 +1133,7 @@
       "title": "Move taxon {{name}}"
     },
     "ordering": {
+      "dragHandle": "Drag to reorder",
       "loadFailed": "Failed to load the taxon children",
       "reorderFailed": "Reordering failed",
       "title": "Ordering of children"

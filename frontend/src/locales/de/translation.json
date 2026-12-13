@@ -1133,6 +1133,7 @@
       "title": "Verschieben des Taxons {{name}}"
     },
     "ordering": {
+      "dragHandle": "Zum Umsortieren ziehen",
       "loadFailed": "Die Nachkommen des Taxons konnten nicht geladen werden",
       "reorderFailed": "Änderung der Reihenfolge fehlgeschlagen",
       "title": "Anordnung der Nachkommen"

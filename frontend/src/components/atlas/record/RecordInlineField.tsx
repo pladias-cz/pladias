@@ -54,6 +54,19 @@ export default function RecordInlineField({
         setLastTimestamp(lastEditTimestampNum);
     }
 
+    // `draft`/`internalValue` se inicializují z `value` jen při mountu. Když se hodnota změní
+    // zvenčí – ne vlastní inline editací, nýbrž akcí, která přepíše pole zobrazované i jinde
+    // (např. „přidat text komentáře do poznámky“ sepíše `comment`) – musíme ji převzít, jinak
+    // by karta do F5 ukazovala zastaralou hodnotu z mountu. Vlastní inline save posílá PATCH a
+    // `value` pak dorazí shodné, takže nedojde ke srazu; rozepsaný editor (editing) nepřepisujeme.
+    // Stejný vzor jako sync timestampu výše (React docs: adjusting state when a prop changes).
+    if (value !== draft && !editing) {
+        setDraft(value);
+        if (type === 'boolean') {
+            setInternalValue(value);
+        }
+    }
+
     async function save(valueToSave: unknown) {
         setSaving(true);
         setError(null);

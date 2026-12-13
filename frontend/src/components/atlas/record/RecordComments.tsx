@@ -124,9 +124,12 @@ export default function RecordComments({recordId, canResolveComments}: RecordCom
 
         try {
             await moveCommentTextToRecordComment(commentId);
-            // komentář zmizel ze seznamu a přibyl text do Record.comment – obnovit obojí
-            await queryClient.invalidateQueries({queryKey: ['recordComments', recordId]});
-            await queryClient.invalidateQueries({queryKey: ['recordFull', recordId]});
+            // komentář zmizel ze seznamu a text se přilepil za poznámku záznamu
+            // (Record.comment). Obojí se zobrazuje z `localRecord` / cache `recordFull`,
+            // které se s refetchem nespolehlivě synchronizují (leaf editor drží vlastní
+            // `draft`). Spolehlivě pomůže až kompletní znovu načtení stránky z serveru –
+            // stejné, co dělal uživatel ručně klávesou F5. Stejný vzor jako handleConfirmMove.
+            window.location.reload();
         } catch (err) {
             setActionError(apiErrorMessage(err, t('record.commentActionFailed')));
         }

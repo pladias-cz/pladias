@@ -13,6 +13,7 @@ import type {TaxonId} from '@/models/TaxonId';
 import {withQueryClient} from '@/test/withQueryClient';
 import '@/i18n/i18n';
 import {FilterChipRow} from './FilterChipRow';
+import {buildAdvancedSearchPayload} from './advancedSearchRequest';
 import {useAdvancedSearchStore} from './advancedSearchStore';
 import {defaultFilterValues, FILTER_DEFINITIONS, type TypeaheadSource} from './filterRegistry';
 import type {FilterId} from './types';
@@ -68,7 +69,7 @@ const baseProps = {
 };
 
 beforeEach(() => {
-    useAdvancedSearchStore.setState({values: defaultFilterValues()});
+    useAdvancedSearchStore.setState({values: defaultFilterValues(), negated: {}});
     mapHandlers.current = {};
 });
 
@@ -98,6 +99,101 @@ describe('FilterChipRow', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Vymazat hodnotu filtru'}));
 
         expect(useAdvancedSearchStore.getState().values.localityDescription).toBeUndefined();
+    });
+
+    it('zapnutý přepínač negace se uloží a chip značí negaci „!“', async () => {
+        useAdvancedSearchStore.setState({values: {...defaultFilterValues(), localityDescription: 'Šumava'}});
+        render(withQueryClient(<FilterChipRow {...baseProps}/>));
+
+        const chip = screen.getByRole('button', {name: 'lokalita: Šumava'}).closest('.filter-chip') as HTMLElement;
+        fireEvent.mouseEnter(chip);
+
+        const toggle = await screen.findByRole('checkbox', {name: 'hledat bez této hodnoty'});
+        expect(toggle).not.toBeChecked();
+        fireEvent.click(toggle);
+
+        expect(useAdvancedSearchStore.getState().negated.localityDescription).toBe(true);
+        expect(screen.getByRole('button', {name: 'lokalita: !Šumava'})).toBeInTheDocument();
+    });
+
+    it('negace příjmení nálezce neguje jen příjmení – jméno zůstává kladní', async () => {
+        const ids = ['finderSurname', 'finderName'] as FilterId[];
+        useAdvancedSearchStore.setState({
+            values: {...defaultFilterValues(), finderSurname: 'Horák', finderName: 'Petr'},
+            negated: {},
+        });
+        render(withQueryClient(<FilterChipRow {...baseProps} visibleIds={ids}/>));
+
+        const surnameChip = screen.getByRole('button', {name: 'nálezce (příjmení): Horák'})
+            .closest('.filter-chip') as HTMLElement;
+        fireEvent.mouseEnter(surnameChip);
+
+        fireEvent.click(await screen.findByRole('checkbox', {name: 'hledat bez této hodnoty'}));
+
+        const {values, negated} = useAdvancedSearchStore.getState();
+        expect(negated).toEqual({finderSurname: true});
+
+        const payload = new Map(buildAdvancedSearchPayload(values, ids, true, undefined, negated));
+        expect(payload.get('finderSurname_not')).toBe('true');
+        expect(payload.get('finderName')).toBe('Petr');
+        expect(payload.has('finderName_not')).toBe(false);
+    });
+
+    it('negace jména nálezce neguje jen jméno – příjmení zůstává kladní', async () => {
+        const ids = ['finderSurname', 'finderName'] as FilterId[];
+        useAdvancedSearchStore.setState({
+            values: {...defaultFilterValues(), finderSurname: 'Horák', finderName: 'Petr'},
+            negated: {},
+        });
+        render(withQueryClient(<FilterChipRow {...baseProps} visibleIds={ids}/>));
+
+        const nameChip = screen.getByRole('button', {name: 'nálezce (jméno): Petr'})
+            .closest('.filter-chip') as HTMLElement;
+        fireEvent.mouseEnter(nameChip);
+
+        fireEvent.click(await screen.findByRole('checkbox', {name: 'hledat bez této hodnoty'}));
+
+        const {values, negated} = useAdvancedSearchStore.getState();
+        expect(negated).toEqual({finderName: true});
+
+        const payload = new Map(buildAdvancedSearchPayload(values, ids, true, undefined, negated));
+        expect(payload.get('finderName_not')).toBe('true');
+        expect(payload.get('finderSurname')).toBe('Horák');
+        expect(payload.has('finderSurname_not')).toBe(false);
+    });
+
+    it('úvodní „!“ ve hodnotě je zkratka přepínače – chip ji promítne', () => {
+        useAdvancedSearchStore.setState({values: {...defaultFilterValues(), localityDescription: '!Šumava'}});
+        render(<FilterChipRow {...baseProps}/>);
+
+        // „!“ se zobrazí právě jednou (jako negace), ne jako součást textu
+        expect(screen.getByRole('button', {name: 'lokalita: !Šumava'})).toBeInTheDocument();
+    });
+
+    it('vypnutí přepínače smaže i zkratku „!“ z rozepsané hodnoty', async () => {
+        useAdvancedSearchStore.setState({values: {...defaultFilterValues(), localityDescription: '!Šumava'}});
+        render(withQueryClient(<FilterChipRow {...baseProps}/>));
+
+        const chip = screen.getByRole('button', {name: 'lokalita: !Šumava'}).closest('.filter-chip') as HTMLElement;
+        fireEvent.mouseEnter(chip);
+
+        const toggle = await screen.findByRole('checkbox', {name: 'hledat bez této hodnoty'});
+        // zkratka v hodnotě svítí i bez přepínače – klik ji oba vypne
+        expect(toggle).toBeChecked();
+        fireEvent.click(toggle);
+
+        expect(useAdvancedSearchStore.getState().negated.localityDescription).toBeUndefined();
+        expect(useAdvancedSearchStore.getState().values.localityDescription).toBe('Šumava');
+    });
+
+    it('filtr, který negaci neumí (rok nálezu), přepínač nezobrazí', async () => {
+        render(withQueryClient(<FilterChipRow {...baseProps} visibleIds={['year']}/>));
+
+        const chip = screen.getByRole('button', {name: 'rok nálezu'}).closest('.filter-chip') as HTMLElement;
+        fireEvent.mouseEnter(chip);
+        await screen.findAllByRole('spinbutton');
+
+        expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
     it('tlačítko Reset volá prop', () => {

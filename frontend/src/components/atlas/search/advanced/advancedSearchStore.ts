@@ -14,16 +14,28 @@ import {useEffect} from 'react';
 import {create} from 'zustand';
 import {createJSONStorage, persist} from 'zustand/middleware';
 import {defaultFilterValues, isEmptyFilterValue} from './filterRegistry';
-import type {FilterId, FilterValue, FilterValues} from './types';
+import type {FilterId, FilterNegations, FilterValue, FilterValues} from './types';
 
 interface AdvancedSearchStoreState {
     /** Uživatel, kterému hodnoty patří (guard proti sdílenému tabu). */
     userId: number | null;
     values: FilterValues;
+    /** Přepínač negace filtrů („BEZ zadané hodnoty“) – jen filtry, které to umí. */
+    negated: FilterNegations;
     setFilterValue: (id: FilterId, value: FilterValue) => void;
+    setFilterNegated: (id: FilterId, negated: boolean) => void;
     clearFilter: (id: FilterId) => void;
-    /** Reset – hodnoty zpět na výchozí (stejné jako po prvním otevření). */
+    /** Reset – hodnoty i negace zpět na výchozí (stejné jako po prvním otevření). */
     resetFilterValues: () => void;
+}
+
+/** Negace bez hodnoty je šum – maže se spolu s ní. */
+function withoutNegation(negated: FilterNegations, id: FilterId): FilterNegations {
+    if (!(id in negated)) {
+        return negated;
+    }
+    const {[id]: _, ...rest} = negated;
+    return rest;
 }
 
 export const useAdvancedSearchStore = create<AdvancedSearchStoreState>()(
@@ -31,6 +43,7 @@ export const useAdvancedSearchStore = create<AdvancedSearchStoreState>()(
         (set) => ({
             userId: null,
             values: defaultFilterValues(),
+            negated: {},
             setFilterValue: (id, value) =>
                 set((state) => {
                     if (isEmptyFilterValue(value)) {
@@ -42,15 +55,25 @@ export const useAdvancedSearchStore = create<AdvancedSearchStoreState>()(
                     }
                     return {values: {...state.values, [id]: value}};
                 }),
+            setFilterNegated: (id, negated) =>
+                set((state) => {
+                    if (!negated) {
+                        if (!(id in state.negated)) {
+                            return state;
+                        }
+                        return {negated: withoutNegation(state.negated, id)};
+                    }
+                    return {negated: {...state.negated, [id]: true}};
+                }),
             clearFilter: (id) =>
                 set((state) => {
-                    if (!(id in state.values)) {
+                    if (!(id in state.values) && !(id in state.negated)) {
                         return state;
                     }
                     const {[id]: _, ...values} = state.values;
-                    return {values};
+                    return {values, negated: withoutNegation(state.negated, id)};
                 }),
-            resetFilterValues: () => set({values: defaultFilterValues()}),
+            resetFilterValues: () => set({values: defaultFilterValues(), negated: {}}),
         }),
         {
             name: 'atlas_advancedsearch_filters',

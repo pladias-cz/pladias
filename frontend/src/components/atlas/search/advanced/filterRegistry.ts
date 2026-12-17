@@ -56,6 +56,14 @@ export interface FilterDefinition {
      * oddělovačem.
      */
     readonly idList?: boolean;
+    /**
+     * Filtr umí hledat opak – záznamy BEZ zadané hodnoty. V popoveru se pak
+     * vykreslí přepínač negace, do payloadu filtr přidá klíč
+     * `<payloadKeys[0]>_not=true` (bez hranatých závorek, viz
+     * negationPayloadKey) a v textovém vstupu slouží jako jeho klávesová
+     * zkratka úvodní „!“ (viz isFilterNegated).
+     */
+    readonly negatable?: boolean;
     readonly typeahead?: {
         readonly multiple?: boolean;
         readonly source: TypeaheadSource;
@@ -113,6 +121,7 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         placeholderKey: 'atlas.search.form.placeholders.localityDescription',
         kind: 'text',
         defaultVisible: true,
+        negatable: true,
         payloadKeys: ['locality_description'],
     },
     {
@@ -122,6 +131,7 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         titleKey: 'atlas.search.form.titles.localityOrTown',
         placeholderKey: 'atlas.search.form.placeholders.localityOrTown',
         kind: 'text',
+        negatable: true,
         payloadKeys: ['locality_or_town'],
     },
     {
@@ -200,6 +210,7 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         labelKey: 'atlas.search.form.labels.comment',
         titleKey: 'atlas.search.form.titles.comment',
         kind: 'text',
+        negatable: true,
         payloadKeys: ['comment'],
     },
     {
@@ -217,6 +228,7 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         titleKey: 'atlas.search.form.titles.finderSurname',
         placeholderKey: 'atlas.search.form.placeholders.finderSurname',
         kind: 'text',
+        negatable: true,
         payloadKeys: ['finderSurname'],
     },
     {
@@ -226,6 +238,7 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         titleKey: 'atlas.search.form.titles.finderName',
         placeholderKey: 'atlas.search.form.placeholders.finderName',
         kind: 'text',
+        negatable: true,
         payloadKeys: ['finderName'],
     },
     {
@@ -245,6 +258,7 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         labelKey: 'atlas.search.form.labels.source',
         titleKey: 'atlas.search.form.titles.source',
         kind: 'text',
+        negatable: true,
         payloadKeys: ['source'],
     },
     {
@@ -285,6 +299,7 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         placeholderKey: 'atlas.search.form.placeholders.project',
         kind: 'typeahead',
         typeahead: {source: 'projects', multiple: true},
+        negatable: true,
         payloadKeys: ['project[]'],
     },
     {
@@ -480,8 +495,52 @@ export function isCheckboxChecked(filter: FilterDefinition, value: FilterValue |
     return filter.id === 'includeSubtaxa' ? value !== false : value === true;
 }
 
+/**
+ * Zkratka přepínače negace v textovém vstupu: úvodní „!“ (i vícenásobný)
+ * znamená „hledej bez této hodnoty“. Je to jen klávesová zkratka – rozhoduje
+ * přepínač v popoveru, proto se z hodnoty před odesláním ořezává.
+ */
+export const NEGATION_PREFIX = '!';
+
+/**
+ * Payload klíč negace filtru – backend SearchForm má „<klíč filtru>_not".
+ * Typeahead s id pole (``project[]``) se pojmenovává bez hranatých závorek,
+ * aby seděl na jeho skalární flag ``project_not``.
+ */
+export function negationPayloadKey(filter: FilterDefinition): string {
+    return `${filter.payloadKeys[0].replace('[]', '')}_not`;
+}
+
+/** Obsahuje textová hodnota zkratku negace (úvodní „!“)? */
+function hasNegationPrefix(value: FilterValue | undefined): boolean {
+    return typeof value === 'string' && value.trimStart().startsWith(NEGATION_PREFIX);
+}
+
+/**
+ * Je filtr negativní („BEZ zadané hodnoty“)? Rozhoduje přepínač, nebo zkratka
+ * „!“ v textu; u filtrů, které negaci neumí (`negatable`), nikdy.
+ */
+export function isFilterNegated(filter: FilterDefinition, value: FilterValue | undefined, negated: boolean): boolean {
+    if (filter.negatable !== true) {
+        return false;
+    }
+    return negated || hasNegationPrefix(value);
+}
+
+/** Hodnota bez zkratky negace – do dotazu i na chip patří čistý hledaný text. */
+export function withoutNegationPrefix<T extends FilterValue>(filter: FilterDefinition, value: T): T {
+    if (filter.negatable !== true || typeof value !== 'string') {
+        return value;
+    }
+    return value.replace(/^\s*!+/, '') as T;
+}
+
 /** Textová reprezentace hodnoty pro chip (null = filtr nevyplněn). */
-export function formatFilterValue(filter: FilterDefinition, value: FilterValue | undefined): string | null {
+export function formatFilterValue(
+    filter: FilterDefinition,
+    value: FilterValue | undefined,
+    negated = false,
+): string | null {
     if (value === undefined) {
         return null;
     }
@@ -495,16 +554,23 @@ export function formatFilterValue(filter: FilterDefinition, value: FilterValue |
     if (isEmptyFilterValue(value)) {
         return null;
     }
-    if (Array.isArray(value)) {
-        return value.map((option) => option.label).join(', ');
+    // „!“ je zkratka přepínače, na chipu nesmí být dvakrát ani jako součást textu
+    const shown = typeof value === 'string' ? withoutNegationPrefix(filter, value).trim() : value;
+    if (shown === '') {
+        // jen samotná zkratka nic nehledá – filtr se jeví jako prázdný
+        return null;
+    }
+    const prefix = isFilterNegated(filter, value, negated) ? NEGATION_PREFIX : '';
+    if (Array.isArray(shown)) {
+        return `${prefix}${shown.map((option) => option.label).join(', ')}`;
     }
     if (filter.kind === 'numberRange' || filter.kind === 'dateRange') {
-        const range = value as RangeValue;
+        const range = shown as RangeValue;
         const separator = filter.kind === 'dateRange' ? ' – ' : '–';
         if (range.from && range.to) {
-            return `${range.from}${separator}${range.to}`;
+            return `${prefix}${range.from}${separator}${range.to}`;
         }
-        return range.from || range.to;
+        return `${prefix}${range.from || range.to}`;
     }
-    return String(value);
+    return `${prefix}${shown}`;
 }

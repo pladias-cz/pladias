@@ -346,6 +346,86 @@ public class SearchController extends ControllerBase {
         public String chemicalData;
         public String localityExtra;
 
+        /**
+         * Příznaky negativního filtrování („hledej záznamy BEZ zadané hodnoty") –
+         * pokročilé vyhledávání posílá jako „&lt;klíč filtru&gt;_not=true". Prázdná
+         * hodnota = kladné filtrování; vlajka bez hodnoty filtru filtrem není a
+         * hasActiveFilter() ji záměrně nevyhodnocuje (ochrana proti vylistování
+         * celé tabulky). Negativní větve se uplatní u lokality, lokality nebo
+         * obce, nálezce, pramenu, poznámky a původu (projektu).
+         */
+        public String locality_description_not;
+        public String locality_or_town_not;
+        public String finderSurname_not;
+        public String finderName_not;
+        public String source_not;
+        public String comment_not;
+        public String project_not;
+
+        /**
+         * getter/setter k příznakům negace – Play 3 váže formulář přes
+         * BeanWrapperImpl (JavaBeans property), tedy přes settry/gettry. Přímé
+         * vázání public fieldů běží jen při
+         * play.forms.binding.directFieldAccess=true, což tu zapnuté není. Bez
+         * accessoru by se hodnota do filtru nikdy nedostala a negace by se
+         * chovala jako kladní filtrování.
+         */
+        public String getLocality_description_not() {
+            return locality_description_not;
+        }
+
+        public void setLocality_description_not(String locality_description_not) {
+            this.locality_description_not = locality_description_not;
+        }
+
+        public String getLocality_or_town_not() {
+            return locality_or_town_not;
+        }
+
+        public void setLocality_or_town_not(String locality_or_town_not) {
+            this.locality_or_town_not = locality_or_town_not;
+        }
+
+        public String getFinderSurname_not() {
+            return finderSurname_not;
+        }
+
+        public void setFinderSurname_not(String finderSurname_not) {
+            this.finderSurname_not = finderSurname_not;
+        }
+
+        public String getFinderName_not() {
+            return finderName_not;
+        }
+
+        public void setFinderName_not(String finderName_not) {
+            this.finderName_not = finderName_not;
+        }
+
+        public String getSource_not() {
+            return source_not;
+        }
+
+        public void setSource_not(String source_not) {
+            this.source_not = source_not;
+        }
+
+        public String getComment_not() {
+            return comment_not;
+        }
+
+        public void setComment_not(String comment_not) {
+            this.comment_not = comment_not;
+        }
+
+        public String getProject_not() {
+            return project_not;
+        }
+
+        public void setProject_not(String project_not) {
+            this.project_not = project_not;
+        }
+
         public String getPladiasId() {
             return pladiasId;
         }

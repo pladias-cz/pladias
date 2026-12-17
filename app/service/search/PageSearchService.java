@@ -547,7 +547,8 @@ public class PageSearchService implements IPageSearchService {
         return " ORDER BY " + sortField + " " + collate + " " + direction + " ";
     }
 
-    private String buildFromClause(SearchController.SearchForm form, boolean withSortJoins) {
+    /** package-private pro testy (stejně jako buildWhereClause / getSquareData). */
+    String buildFromClause(SearchController.SearchForm form, boolean withSortJoins) {
         StringBuilder builder = new StringBuilder();
 
         builder.append(" FROM ");
@@ -561,7 +562,12 @@ public class PageSearchService implements IPageSearchService {
         if (needsBatchJoin(form)) {
             builder.append(" INNER JOIN ").append(Batch.QualifiedTableName).append(" AS B ON R.batch_id=").append("B.id ");
         }
-        if (StringUtils.isNotBlank(form.finderSurname) || StringUtils.isNotBlank(form.finderName)) {
+        // JOIN na autory jen pro KLADNÝ filtr nálezce – negativní filtr se staví
+        // jako NOT EXISTS nad poddotazem (viz addFinderAndSourceFilters): INNER JOIN
+        // by (a) zahodil záznamy bez nálezců, které „nejsou Horák" také splní, a
+        // (b) u záznamu s více nálezcemi by řádek dalšího sběratele splnil
+        // NOT LIKE, takže by vyloučený záznam zůstal ve výsledku.
+        if (hasPositiveFinderFilter(form)) {
             builder.append(" INNER JOIN ").append("atlas.records_authors").append(" AS RA ON R.id=RA.records_id ");
             builder.append(" INNER JOIN ").append(Author.QualifiedTableName).append(" AS A ON RA.authors_id=A.id ");
         }
@@ -626,6 +632,82 @@ public class PageSearchService implements IPageSearchService {
         return whereClause.toString();
     }
 
+    /**
+     * Skupina LIKE nad jedním sloupcem: alternativy oddělené „ OR “ (např.
+     * „pastvin* OR les*“), každá se váže jako pojmenovaný parametr. Kladná
+     * varianta má historický tvar „( … LIKE … OR FALSE )“.
+     * Negativní varianta obrací každou alternativu na NOT LIKE a přes COALESCE
+     * pouští i záznamy bez hodnoty – bez něj by „NULL LIKE …“ padalo na NULL a
+     * uživatel by o záznamy bez údaje přišel („není tam Horák“ platí i pro prázdné
+     * pole). Negativita se váže celá na hodnotu filtru, nikoli na jednotlivé
+     * alternativy.
+     */
+    private String buildLikeGroup(QueryParameters parameters, String paramPrefix, String column,
+                                  String rawValue, boolean negative) {
+        return buildLikeGroup(parameters, paramPrefix, column, rawValue, negative, negative);
+    }
+
+    /**
+     * Stejná skupina s možností volit maskování hodnot: „containsMatch“ doplní
+     * %…% tam, kde uživatel nezadal vlastní masku (viz {@link #toNegativeRegex})
+     * – používá se pro negativní filtry a pro kladní LIKE uvnitř NOT EXISTS.
+     */
+    private String buildLikeGroup(QueryParameters parameters, String paramPrefix, String column,
+                                  String rawValue, boolean negative, boolean containsMatch) {
+        String[] terms = rawValue.split(" OR ");
+        StringBuilder group = new StringBuilder("( ");
+        for (int index = 0; index < terms.length; index++) {
+            String param = parameters.bind(paramPrefix + index,
+                    containsMatch ? toNegativeRegex(terms[index]) : SqlUtils.toRegex(terms[index]));
+            if (negative) {
+                group.append(" lower(COALESCE(").append(column).append(", '')) NOT LIKE lower(")
+                    .append(param).append(") AND ");
+            } else {
+                group.append(" lower(").append(column).append(") LIKE lower(").append(param).append(") OR ");
+            }
+        }
+        return group.append(negative ? " TRUE )" : " FALSE )").toString();
+    }
+
+    /**
+     * Jeden LIKE filtr nad jedním sloupcem (bez „ OR “ alternativ). Negativní
+     * varianta pouští i záznamy bez hodnoty sloupce – bez COALESCE by „NOT (NULL
+     * LIKE …)“ padalo na NULL a takový záznam by z výsledku vypadl.
+     */
+    private void addLikeCondition(StringBuilder whereClause, QueryParameters parameters, String paramPrefix,
+                                  String column, String rawValue, boolean negative) {
+        String param = parameters.bind(paramPrefix, negative ? toNegativeRegex(rawValue) : SqlUtils.toRegex(rawValue));
+        if (negative) {
+            whereClause.append(" lower(COALESCE(").append(column).append(", '')) NOT LIKE lower(")
+                .append(param).append(") AND ");
+        } else {
+            whereClause.append(" lower(").append(column).append(") LIKE lower(").append(param).append(") AND ");
+        }
+    }
+
+    /** Příznak negativního filtru („*_not“) – prázdná hodnota znamená kladní filtrování. */
+    private static boolean isNegativeFilter(String negativeFlag) {
+        return StringUtils.isNotBlank(negativeFlag);
+    }
+
+    /**
+     * Maska pro negativní textový filtr: „BEZ zadané hodnoty“ znamená „neobsahuje
+     * ji“, takže bez masky doplníme %…%. Uživatelova hvězdička („*“, na % ji převádí
+     * {@link SqlUtils#toRegex}) ani procento zůstávají závazné – pak filtr odpovídá
+     * přesně zadanému vzoru. Bez toho by „!Šumava“ vyloučilo pouze lokalitu přesně
+     * rovnou „Šumava“ a negace by se jevila jako nefunkční (stejně tak poznámka).
+     */
+    private static String toNegativeRegex(String rawValue) {
+        String wildcard = SqlUtils.toRegex(rawValue.trim());
+        return wildcard.contains("%") ? wildcard : '%' + wildcard + '%';
+    }
+
+    /** Filtr nálezce filtruje kladně (potřebuje JOIN na autory), nebo negativně (NOT EXISTS)? */
+    private static boolean hasPositiveFinderFilter(SearchController.SearchForm form) {
+        return (StringUtils.isNotBlank(form.finderSurname) && !isNegativeFilter(form.finderSurname_not))
+            || (StringUtils.isNotBlank(form.finderName) && !isNegativeFilter(form.finderName_not));
+    }
+
     private void addBasicTextFilters(SearchController.SearchForm form, StringBuilder whereClause, QueryParameters parameters) {
         if (StringUtils.isNotBlank(form.taxon_name_original)) {
             String param = parameters.bind("taxonNameOriginal", SqlUtils.toRegex(form.taxon_name_original));
@@ -640,24 +722,28 @@ public class PageSearchService implements IPageSearchService {
                 .append(") AND ");
         }
         if (StringUtils.isNotBlank(form.locality_description)) {
-            String[] localities = form.locality_description.split(" OR ");
-            whereClause.append("( ");
-            int localityIndex = 0;
-            for (String locality : localities) {
-                String param = parameters.bind("localityDescription" + localityIndex, SqlUtils.toRegex(locality));
-                whereClause.append(" lower(R.locality) LIKE lower(").append(param).append(") OR ");
-                localityIndex++;
-            }
-            whereClause.append(" FALSE ) AND ");
+            whereClause.append(buildLikeGroup(parameters, "localityDescription", "R.locality",
+                    form.locality_description, isNegativeFilter(form.locality_description_not))).append(" AND ");
         }
         if (StringUtils.isNotBlank(form.locality_or_town)) {
-            String wildcard = SqlUtils.toRegex(form.locality_or_town);
-            String townParam = parameters.bind("localityOrTownTown", wildcard);
-            String localityParam = parameters.bind("localityOrTownLocality", wildcard);
-            whereClause.append("(")
-                .append(" lower(R.nearest_town_text) LIKE lower(").append(townParam).append(") OR ")
-                .append(" lower(R.locality) LIKE lower(").append(localityParam).append(")")
-                .append(") AND ");
+            if (isNegativeFilter(form.locality_or_town_not)) {
+                // Obec ANI lokalita nesmí odpovídat; COALESCE pouští i záznamy, které
+                // nemají žádný z údajů (bez něj by NOT nad NULL padal na NULL).
+                String containsWildcard = toNegativeRegex(form.locality_or_town);
+                String townParam = parameters.bind("localityOrTownTown", containsWildcard);
+                String localityParam = parameters.bind("localityOrTownLocality", containsWildcard);
+                whereClause.append(" (lower(COALESCE(R.nearest_town_text, '')) NOT LIKE lower(").append(townParam)
+                    .append(") AND lower(COALESCE(R.locality, '')) NOT LIKE lower(").append(localityParam)
+                    .append(")) AND ");
+            } else {
+                String wildcard = SqlUtils.toRegex(form.locality_or_town);
+                String townParam = parameters.bind("localityOrTownTown", wildcard);
+                String localityParam = parameters.bind("localityOrTownLocality", wildcard);
+                whereClause.append("(")
+                    .append(" lower(R.nearest_town_text) LIKE lower(").append(townParam).append(") OR ")
+                    .append(" lower(R.locality) LIKE lower(").append(localityParam).append(")")
+                    .append(") AND ");
+            }
         }
         if (StringUtils.isNoneBlank(form.foreignId)) {
             String param = parameters.bind("foreignId", SqlUtils.toRegex(form.foreignId));
@@ -696,8 +782,8 @@ public class PageSearchService implements IPageSearchService {
 
     private void addCommentsAndCommitterFilters(SearchController.SearchForm form, StringBuilder whereClause, QueryParameters parameters) {
         if (StringUtils.isNotBlank(form.comment)) {
-            String param = parameters.bind("comment", SqlUtils.toRegex(form.comment));
-            whereClause.append(" lower(R.comment) LIKE lower(").append(param).append(") AND ");
+            addLikeCondition(whereClause, parameters, "comment", "R.comment", form.comment,
+                isNegativeFilter(form.comment_not));
         }
         if (StringUtils.isNotBlank(form.pladias_comment)) {
             String param = parameters.bind("pladiasComment", SqlUtils.toRegex(form.pladias_comment));
@@ -715,32 +801,39 @@ public class PageSearchService implements IPageSearchService {
     }
 
     private void addFinderAndSourceFilters(SearchController.SearchForm form, StringBuilder whereClause, QueryParameters parameters) {
-        if (StringUtils.isNotBlank(form.finderSurname)) {
-            String[] finders = form.finderSurname.split(" OR ");
-            whereClause.append("( ");
-            int surnameIndex = 0;
-            for (String finder : finders) {
-                String param = parameters.bind("finderSurname" + surnameIndex, SqlUtils.toRegex(finder));
-                whereClause.append(" lower(A.surname) LIKE lower(").append(param).append(") OR ");
-                surnameIndex++;
-            }
-            whereClause.append(" FALSE ) AND ");
-        }
-        if (StringUtils.isNotBlank(form.finderName)) {
-            String[] finders = form.finderName.split(" OR ");
-            whereClause.append("( ");
-            int nameIndex = 0;
-            for (String finder : finders) {
-                String param = parameters.bind("finderName" + nameIndex, SqlUtils.toRegex(finder));
-                whereClause.append(" lower(A.name) LIKE lower(").append(param).append(") OR ");
-                nameIndex++;
-            }
-            whereClause.append(" FALSE ) AND ");
-        }
+        addFinderFilter(form.finderSurname, form.finderSurname_not, "finderSurname", "surname", whereClause, parameters);
+        addFinderFilter(form.finderName, form.finderName_not, "finderName", "name", whereClause, parameters);
         if (StringUtils.isNotBlank(form.source)) {
-            String param = parameters.bind("source", SqlUtils.toRegex(form.source));
-            whereClause.append(" lower(R.source) LIKE lower(").append(param).append(") AND ");
+            addLikeCondition(whereClause, parameters, "source", "R.source", form.source,
+                isNegativeFilter(form.source_not));
         }
+    }
+
+    /**
+     * Filtr nálezce. Kladní sběratelé se filtrují přes JOIN na atlas.authors (alias A,
+     * viz buildFromClause). Negativní filtr musí jít nad poddotaz: JOIN by zahodil
+     * záznamy bez nálezců a u záznamu s více nálezcemi by řádek dalšího sběratele
+     * splnil NOT LIKE, takže by vyloučený záznam ve výsledku zůstal. NOT EXISTS
+     * naopak pustí i záznamy bez nálezců – „není tam Horák“ u nich platí.
+     */
+    private void addFinderFilter(String value, String negativeFlag, String paramPrefix, String authorColumn,
+                                 StringBuilder whereClause, QueryParameters parameters) {
+        if (StringUtils.isBlank(value)) {
+            return;
+        }
+        if (!isNegativeFilter(negativeFlag)) {
+            whereClause.append(buildLikeGroup(parameters, paramPrefix, "A." + authorColumn, value, false))
+                .append(" AND ");
+            return;
+        }
+        whereClause.append("NOT EXISTS (SELECT 1 FROM atlas.records_authors AS RA2 INNER JOIN ")
+            .append(Author.QualifiedTableName).append(" AS A2 ON RA2.authors_id = A2.id ")
+            .append("WHERE RA2.records_id = R.id AND ")
+            // uvnitř poddotazu zůstává kladní LIKE (popírá ho až NOT EXISTS),
+            // ale maskuje se jako negativní filtr – „bez Jana“ má vyloučit i jméno
+            // „Janča“, jinak by se zdálo, že přepínač u jména vůbec nereaguje
+            .append(buildLikeGroup(parameters, paramPrefix, "A2." + authorColumn, value, false, true))
+            .append(") AND ");
     }
 
     private void addHerbariumFilters(SearchController.SearchForm form, StringBuilder whereClause, QueryParameters parameters) {
@@ -782,7 +875,14 @@ public class PageSearchService implements IPageSearchService {
         }
         if (form.projects.length > 0) {
             String param = parameters.bind("projectIds", Arrays.asList(form.projects));
-            whereClause.append(" R.project_id IN (").append(param).append(") AND ");
+            if (isNegativeFilter(form.project_not)) {
+                // „původ mimo vybrané projekty“ – bez IS NULL větve by NOT IN nad
+                // záznamem bez projektu padalo na NULL a záznam by z výsledku vypadl
+                whereClause.append(" (R.project_id IS NULL OR R.project_id NOT IN (")
+                    .append(param).append(")) AND ");
+            } else {
+                whereClause.append(" R.project_id IN (").append(param).append(") AND ");
+            }
         }
     }
 

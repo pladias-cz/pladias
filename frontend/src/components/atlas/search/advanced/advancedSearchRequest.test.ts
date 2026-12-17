@@ -7,7 +7,7 @@
 
 import {describe, expect, it} from 'vitest';
 import {buildAdvancedSearchPayload, emittedKeysForFilter, hasFilterValues, payloadEntriesEqual} from './advancedSearchRequest';
-import {DEFAULT_VISIBLE_FILTERS, FILTER_DEFINITIONS, type FilterDefinition} from './filterRegistry';
+import {DEFAULT_VISIBLE_FILTERS, FILTER_DEFINITIONS, negationPayloadKey, type FilterDefinition} from './filterRegistry';
 import type {FilterValue, FilterValues} from './types';
 
 /** Všechny samostatné filtry viditelné (bez companion). */
@@ -65,10 +65,16 @@ describe('filterRegistry sanity', () => {
         }
     });
 
-    it('vyplněná hodnota filtru emituje jen deklarované payload klíče', () => {
+    it('vyplněná hodnota filtru emituje jen deklarované payload klíče (plus klíč negace)', () => {
         for (const filter of FILTER_DEFINITIONS) {
-            for (const key of emittedKeysForFilter(filter, sampleValue(filter))) {
-                expect([...filter.payloadKeys]).toContain(key);
+            const allowed = [...filter.payloadKeys];
+            if (filter.negatable) {
+                allowed.push(negationPayloadKey(filter));
+            }
+            for (const negated of [false, true]) {
+                for (const key of emittedKeysForFilter(filter, sampleValue(filter), negated)) {
+                    expect(allowed).toContain(key);
+                }
             }
         }
     });
@@ -195,6 +201,75 @@ describe('buildAdvancedSearchPayload', () => {
         const map = toMap(buildAdvancedSearchPayload({}, DEFAULT_VISIBLE_FILTERS, true, 'excel'));
 
         expect(map['export_type']).toBe('excel');
+    });
+});
+
+describe('negace filtru („hledat BEZ zadané hodnoty“)', () => {
+    it('zapnutý přepínač přidá klíč „<klíč filtru>_not“', () => {
+        const map = toMap(buildAdvancedSearchPayload(
+            {localityDescription: 'pastvina'},
+            ALL_VISIBLE,
+            true,
+            undefined,
+            {localityDescription: true},
+        ));
+
+        expect(map['locality_description']).toBe('pastvina');
+        expect(map['locality_description_not']).toBe('true');
+    });
+
+    it('úvodní „!“ v textu je zkratka přepínače – ořeže se a neguje', () => {
+        const map = toMap(buildAdvancedSearchPayload({comment: '!  det.', source: '!herbář'}, ALL_VISIBLE, true));
+
+        expect(map['comment']).toBe('det.');
+        expect(map['comment_not']).toBe('true');
+        expect(map['source']).toBe('herbář');
+        expect(map['source_not']).toBe('true');
+    });
+
+    it('pouhá vlajka bez hodnoty se neposílá – nesmí vylistovat celou tabulku', () => {
+        const map = toMap(buildAdvancedSearchPayload({}, ALL_VISIBLE, true, undefined, {
+            localityDescription: true,
+            projects: true,
+        }));
+
+        expect(map['locality_description_not']).toBeUndefined();
+        expect(map['project_not']).toBeUndefined();
+    });
+
+    it('typeahead (původ) posílí vlajku až u vybraných projektů', () => {
+        const map = toMap(buildAdvancedSearchPayload(
+            {projects: [{id: 3, label: 'FLD'}]},
+            ALL_VISIBLE,
+            true,
+            undefined,
+            {projects: true},
+        ));
+
+        expect(map['project[]']).toBe('3');
+        expect(map['project_not']).toBe('true');
+    });
+
+    // jméno vlajky musí sedět přesně na field SearchForm – překlep se navenek
+    // nijak neprojeví, backend filtr ignoruje a výsledek je totéž co bez negace
+    it('negace nálezcova příjmení se jmenuje podle backend fieldu finderSurname_not', () => {
+        const map = toMap(buildAdvancedSearchPayload(
+            {finderSurname: '!Horák'},
+            ALL_VISIBLE,
+            true,
+            undefined,
+            {finderSurname: true},
+        ));
+
+        expect(map['finderSurname']).toBe('Horák');
+        expect(map['finderSurname_not']).toBe('true');
+    });
+
+    it('filtr, který negaci neumí, vlajku nikdy neemituje', () => {
+        const map = toMap(buildAdvancedSearchPayload({town: 'Brno'}, ALL_VISIBLE, true, undefined, {town: true}));
+
+        expect(map['town']).toBe('Brno');
+        expect(map['town_not']).toBeUndefined();
     });
 });
 

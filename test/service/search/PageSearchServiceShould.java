@@ -269,6 +269,171 @@ public class PageSearchServiceShould {
     }
 
     @Test
+    public void negateLocalityAlternativesAndKeepRecordsWithoutLocality() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.locality_description = "Praha OR Brno";
+        form.locality_description_not = "true";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = buildWhere(form, parameters);
+
+        // každá alternativa musí být popřena; COALESCE pouští i záznamy bez lokality
+        // (bez něj by „NOT (NULL LIKE …)“ padalo na NULL a záznam vypadl)
+        // bez zadané masky negace odmítá PODŘETĚC („neobsahuje“)
+        assertTrue(where.contains("lower(COALESCE(R.locality, '')) NOT LIKE lower(:localityDescription0)"));
+        assertTrue(where.contains("lower(COALESCE(R.locality, '')) NOT LIKE lower(:localityDescription1)"));
+        assertFalse(where.contains("lower(R.locality) LIKE lower(:localityDescription0)"));
+        assertEquals("%Praha%", parameters.asMap().get("localityDescription0"));
+        assertEquals("%Brno%", parameters.asMap().get("localityDescription1"));
+    }
+
+    @Test
+    public void negateLocalityOrTownOnBothColumns() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.locality_or_town = "Prah*";
+        form.locality_or_town_not = "true";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = buildWhere(form, parameters);
+
+        // obec ANI lokalita nesmí odpovídat (AND, ne OR)
+        assertTrue(where.contains("lower(COALESCE(R.nearest_town_text, '')) NOT LIKE lower(:localityOrTownTown)"));
+        assertTrue(where.contains("lower(COALESCE(R.locality, '')) NOT LIKE lower(:localityOrTownLocality)"));
+        assertEquals("Prah%", parameters.asMap().get("localityOrTownTown"));
+        assertEquals("Prah%", parameters.asMap().get("localityOrTownLocality"));
+    }
+
+    @Test
+    public void negateCommentAndSourceWithCoalesce() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.comment = "det.";
+        form.comment_not = "true";
+        form.source = "herbar";
+        form.source_not = "true";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = buildWhere(form, parameters);
+
+        assertTrue(where.contains("lower(COALESCE(R.comment, '')) NOT LIKE lower(:comment)"));
+        assertTrue(where.contains("lower(COALESCE(R.source, '')) NOT LIKE lower(:source)"));
+        // poznámka i pramen jsou volný text – bez masky se vylučuje podřetězec,
+        // jinak by „!det.“ nepopřelo poznámku „určil Novák, det. 1932“
+        assertEquals("%det.%", parameters.asMap().get("comment"));
+        assertEquals("%herbar%", parameters.asMap().get("source"));
+    }
+
+    /** Uživatel zadaná maska zůstává závazná – negace nesmí sama přidávat %…%. */
+    @Test
+    public void keepUserProvidedWildcardInNegativeFilter() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.comment = "*det.*";
+        form.comment_not = "true";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        buildWhere(form, parameters);
+
+        assertEquals("%det.%", parameters.asMap().get("comment"));
+    }
+
+    /** Kladní filtr se naopak maskou nemění – negace nesmí změnit chování ostatních. */
+    @Test
+    public void positiveTextFilterStaysExactMatch() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.comment = "det.";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = buildWhere(form, parameters);
+
+        assertTrue(where.contains("lower(R.comment) LIKE lower(:comment)"));
+        assertEquals("det.", parameters.asMap().get("comment"));
+    }
+
+    @Test
+    public void negateFinderByNotExistsWithoutAuthorsJoin() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.finderSurname = "Horák";
+        form.finderSurname_not = "true";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = buildWhere(form, parameters);
+
+        // JOIN na autory by zahodil záznamy bez nálezců a u více nálezců by řádek
+        // dalšího sběratele splnil NOT LIKE → negativní filtr musí do poddotazu
+        assertTrue(where.contains("NOT EXISTS (SELECT 1 FROM atlas.records_authors AS RA2"));
+        assertTrue(where.contains("RA2.records_id = R.id"));
+        assertTrue(where.contains("lower(A2.surname) LIKE lower(:finderSurname0)"));
+        assertFalse(where.contains("A.surname"));
+        assertEquals("%Horák%", parameters.asMap().get("finderSurname0"));
+        // FROM musí zůstat bez joinu na autory, jinak se negace rozpadne
+        assertFalse(service.buildFromClause(form, false).contains("records_authors"));
+    }
+
+    @Test
+    public void keepAuthorsJoinForPositiveFinderNextToNegativeOne() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.finderSurname = "Horák";
+        form.finderName = "Petr";
+        form.finderName_not = "true";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = buildWhere(form, parameters);
+
+        assertTrue(service.buildFromClause(form, false).contains("records_authors"));
+        // příjmení zůstává nad joinem, jméno jde do NOT EXISTS nad poddotazem
+        assertTrue(where.contains("lower(A.surname) LIKE lower(:finderSurname0)"));
+        assertTrue(where.contains("lower(A2.name) LIKE lower(:finderName0)"));
+        assertFalse(where.contains("A2.surname"));
+        // každý ze dvou nálezcových filtrů má vlastní negaci i vlastní maskování:
+        // kladní příjmení zůstává přesné, popřené jméno se počítá jako podřetězec
+        assertEquals("Horák", parameters.asMap().get("finderSurname0"));
+        assertEquals("%Petr%", parameters.asMap().get("finderName0"));
+    }
+
+    @Test
+    public void negateProjectFilterAndKeepRecordsWithoutProject() throws Exception {
+        SearchController.SearchForm form = browserForm();
+        form.projects = new Integer[]{3};
+        form.project_not = "true";
+
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+        String where = buildWhere(form, parameters);
+
+        // bez IS NULL větve by NOT IN nad záznamem bez projektu padalo na NULL
+        assertTrue(where.contains("(R.project_id IS NULL OR R.project_id NOT IN (:projectIds))"));
+        assertFalse(where.contains(" R.project_id IN (:projectIds)"));
+    }
+
+    @Test
+    public void negativeFlagWithoutValueIsNotAFilter() {
+        SearchController.SearchForm form = browserForm();
+        form.locality_description_not = "true";
+        form.finderSurname_not = "true";
+        form.project_not = "true";
+
+        assertFalse(form.hasActiveFilter());
+    }
+
+    /**
+     * Play 3 váže formulář přes getry/settry (BeanWrapperImpl, JavaBeans property),
+     * public field sám o sobě se neváže (play.forms.binding.directFieldAccess není
+     * zapnutý). Bez accessoru by se příznak negace do formuláře nikdy nedostal a
+     * negace by proběhla jako kladní filtrování – kontrola hlídá, aby na to při
+     * přidávání dalšího filtru nikdo nezapomněl.
+     */
+    @Test
+    public void negationFlagsHavePublicFieldAndBeanAccessors() throws Exception {
+        for (String flag : new String[]{"locality_description_not", "locality_or_town_not", "finderSurname_not",
+                                        "finderName_not", "source_not", "comment_not", "project_not"}) {
+            String property = Character.toUpperCase(flag.charAt(0)) + flag.substring(1);
+
+            assertNotNull("public field " + flag, SearchController.SearchForm.class.getField(flag));
+            assertNotNull("getter pro " + flag, SearchController.SearchForm.class.getMethod("get" + property));
+            assertNotNull("setter pro " + flag,
+                          SearchController.SearchForm.class.getMethod("set" + property, String.class));
+        }
+    }
+
+    @Test
     public void bindNumericFiltersAsParameters() throws Exception {
         SearchController.SearchForm form = browserForm();
         form.altitude_min = 100;

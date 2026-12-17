@@ -40,6 +40,7 @@ export function AdvancedSearch() {
     const searchExport = useAdvancedSearchExport();
     const {applicableFilters, visibleIds, toggleFilter, loaded} = useFilterVisibility(isVascular);
     const values = useAdvancedSearchStore((state) => state.values);
+    const negated = useAdvancedSearchStore((state) => state.negated);
 
     // Pojistka proti úniku filtrů mezi uživateli (logout → login ve stejném tabu).
     useAdvancedSearchUserGuard(user.id);
@@ -106,7 +107,8 @@ export function AdvancedSearch() {
         autoSearchTimer.current = window.setTimeout(() => {
             autoSearchTimer.current = null;
             const currentQuery = queryRef.current;
-            const entries = buildAdvancedSearchPayload(useAdvancedSearchStore.getState().values, visibleRef.current, isVascular);
+            const state = useAdvancedSearchStore.getState();
+            const entries = buildAdvancedSearchPayload(state.values, visibleRef.current, isVascular, undefined, state.negated);
             // bez hodnot filtrů a bez předchozího hledání nehledáme (přeběh
             // myší přes chip nespouští dotaz na všechny záznamy)
             const hasResults = currentQuery.totalCount != null || currentQuery.records.length > 0;
@@ -167,9 +169,9 @@ export function AdvancedSearch() {
     }, [query]);
 
     const handleExport = useCallback(() => {
-        const entries = buildAdvancedSearchPayload(values, visibleIds, isVascular, EXCEL_EXPORT_TYPE);
+        const entries = buildAdvancedSearchPayload(values, visibleIds, isVascular, EXCEL_EXPORT_TYPE, negated);
         void searchExport.run(buildSearchFormData(entries, query.sortBy, query.sortOrder));
-    }, [values, visibleIds, isVascular, searchExport, query]);
+    }, [values, negated, visibleIds, isVascular, searchExport, query]);
 
     const canUseBulkEdit = user.isMapAdmin || user.isBulkEditor;
     const excelExportHint = t('atlas.search.form.excelExportTitle');

@@ -36,6 +36,9 @@ interface FilterChipProps {
     /** Hodnota a setter doprovodného filtru (podtaxony u taxonu). */
     companionValue?: FilterValue;
     onCompanionChange?: (value: FilterValue) => void;
+    /** Přepínač negace filtru („BEZ zadané hodnoty“) – jen filtry s flag `negatable`. */
+    negated?: boolean;
+    onNegatedChange?: (negated: boolean) => void;
     /** Zavření popoveru – spouštěč auto-vyhledávání (rozhoduje orchestrátor). */
     onPopoverClose?: () => void;
     /** Potvrzení hodnoty výběrem (autocomplete / typeahead / přepnutí checkboxu) – spouštěč auto-vyhledávání bez zavření popoveru. */
@@ -51,6 +54,8 @@ export function FilterChip({
                                taxonProvider,
                                companionValue,
                                onCompanionChange,
+                               negated,
+                               onNegatedChange,
                                onPopoverClose,
                                onValueCommitted,
                            }: FilterChipProps) {
@@ -66,7 +71,7 @@ export function FilterChip({
     // Doprovodný filtr (podtaxony) – existuje jen u taxonu.
     const companion = getCompanionFilter(filter.id);
 
-    const valueText = formatFilterValue(filter, value);
+    const valueText = formatFilterValue(filter, value, negated === true);
     // dynamické klíče z registru – typované i18n je zná jen pro literály (vzor useSearchOptions)
     const label = t(filter.labelKey as never);
 
@@ -241,6 +246,8 @@ export function FilterChip({
                             taxonProvider={taxonProvider}
                             companion={companion}
                             companionValue={companionValue}
+                            negated={negated}
+                            onNegatedChange={onNegatedChange}
                             onCompanionChange={onCompanionChange}
                             onCommit={onValueCommitted}
                             onEnter={close}

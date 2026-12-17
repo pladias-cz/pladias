@@ -186,6 +186,8 @@
         "appComment": "in-app comment",
         "commentStatus": "comment status",
         "commented": "only with comments",
+        "negated": "search without this value",
+        "negatedHint": "Finds records where the given value is missing – text is matched as a substring (a leading “!” is a shortcut for the switch).",
         "polygon": "in polygon",
         "unresolvedComment": "only with unresolved comments"
       },

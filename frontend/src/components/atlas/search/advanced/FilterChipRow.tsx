@@ -45,7 +45,9 @@ export function FilterChipRow({
                               }: FilterChipRowProps) {
     const {t} = useTranslation();
     const values = useAdvancedSearchStore((state) => state.values);
+    const negated = useAdvancedSearchStore((state) => state.negated);
     const setFilterValue = useAdvancedSearchStore((state) => state.setFilterValue);
+    const setFilterNegated = useAdvancedSearchStore((state) => state.setFilterNegated);
     const clearFilter = useAdvancedSearchStore((state) => state.clearFilter);
 
     // pořadí chipů = pořadí ve „+" popoveru (kategorie, uvnitř pořadí registru)
@@ -66,6 +68,8 @@ export function FilterChipRow({
                 taxonProvider={filter.kind === 'taxonAutocomplete' ? taxonProvider : undefined}
                 companionValue={companion ? values[companion.id] : undefined}
                 onCompanionChange={companion ? (value: FilterValue) => setFilterValue(companion.id, value) : undefined}
+                negated={negated[filter.id] === true}
+                onNegatedChange={(value: boolean) => setFilterNegated(filter.id, value)}
                 onPopoverClose={onFiltersChanged}
                 onValueCommitted={onFiltersChanged}
             />

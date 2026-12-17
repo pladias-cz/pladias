@@ -14,7 +14,7 @@ import {Typeahead} from 'react-bootstrap-typeahead';
 import type {AutocompleteProvider} from '@/components/autocomplete/AutocompleteProvider';
 import {AutocompleteMultiple} from '@/components/autocomplete/AutocompleteMultiple';
 import type {TaxonId} from '@/models/TaxonId';
-import {isCheckboxChecked, type CheckboxOption, type FilterDefinition} from './filterRegistry';
+import {isCheckboxChecked, isFilterNegated, withoutNegationPrefix, type CheckboxOption, type FilterDefinition} from './filterRegistry';
 import {PolygonMapEditor} from './PolygonMapEditor';
 import type {FilterValue, RangeValue} from './types';
 import type {TypeaheadOption} from './searchTypes';
@@ -42,6 +42,9 @@ interface FilterEditorProps {
     companion?: FilterDefinition;
     companionValue?: FilterValue;
     onCompanionChange?: (value: FilterValue) => void;
+    /** Přepínač negace („BEZ zadané hodnoty“) – jen filtry s flag `negatable`. */
+    negated?: boolean;
+    onNegatedChange?: (negated: boolean) => void;
     /** Potvrzení hodnoty výběrem (autocomplete / typeahead, přepnutí checkboxu) – spouštěč vyhledávání, popover zůstává otevřený. */
     onCommit?: () => void;
     /** Enter v textovém vstupu – potvrzení filtru (zavře popover chipu → spustí vyhledávání). */
@@ -57,6 +60,8 @@ export function FilterEditor({
                                  companion,
                                  companionValue,
                                  onCompanionChange,
+                                 negated,
+                                 onNegatedChange,
                                  onCommit,
                                  onEnter,
                              }: FilterEditorProps) {
@@ -222,6 +227,27 @@ export function FilterEditor({
                     }}
                 />
             ))}
+
+            {filter.negatable && onNegatedChange && (
+                <Form.Check
+                    className="mt-2"
+                    type="switch"
+                    id={`filter-${filter.id}-negated`}
+                    label={t('atlas.advancedSearch.filters.negated')}
+                    title={t('atlas.advancedSearch.filters.negatedHint')}
+                    checked={isFilterNegated(filter, value, negated === true)}
+                    onChange={(event) => {
+                        // přepínač je autoritativní: vypnutí musí smazat i zkratku „!“
+                        // z rozepsané hodnoty, jinak by její efekt přežil
+                        if (!event.target.checked && typeof value === 'string') {
+                            onChange(withoutNegationPrefix(filter, value));
+                        }
+                        onNegatedChange(event.target.checked);
+                        // přepnutí volby = potvrzená hodnota → hledat hned
+                        onCommit?.();
+                    }}
+                />
+            )}
 
             {companion && filter.kind === 'taxonAutocomplete' && onCompanionChange && (
                 <Form.Check

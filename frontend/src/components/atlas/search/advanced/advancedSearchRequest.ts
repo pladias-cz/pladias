@@ -9,8 +9,16 @@
 
 import {BROWSER_EXPORT_TYPE} from './searchRequest';
 import type {SearchPayloadEntries} from './useSearchQuery';
-import {FILTER_DEFINITIONS, filterAppliesToInstance, isCheckboxChecked, type FilterDefinition} from './filterRegistry';
-import type {FilterId, FilterValue, FilterValues, RangeValue} from './types';
+import {
+    FILTER_DEFINITIONS,
+    filterAppliesToInstance,
+    isCheckboxChecked,
+    isFilterNegated,
+    negationPayloadKey,
+    withoutNegationPrefix,
+    type FilterDefinition,
+} from './filterRegistry';
+import type {FilterId, FilterNegations, FilterValue, FilterValues, RangeValue} from './types';
 
 /**
  * Backend čte committerId v podmínce JOINu bez null kontroly
@@ -24,6 +32,7 @@ export function buildAdvancedSearchPayload(
     visibleIds: readonly FilterId[],
     isVascular: boolean,
     exportType: string = BROWSER_EXPORT_TYPE,
+    negated: FilterNegations = {},
 ): SearchPayloadEntries {
     const visible = new Set(visibleIds);
     const entries: SearchPayloadEntries = [['export_type', exportType]];
@@ -37,7 +46,7 @@ export function buildAdvancedSearchPayload(
         if (!active) {
             continue;
         }
-        appendFilterEntries(entries, filter, values[filter.id]);
+        appendFilterEntries(entries, filter, values[filter.id], negated[filter.id] === true);
     }
 
     if (!entries.some(([key]) => key === 'committerId')) {
@@ -46,7 +55,12 @@ export function buildAdvancedSearchPayload(
     return entries;
 }
 
-function appendFilterEntries(entries: SearchPayloadEntries, filter: FilterDefinition, value: FilterValue | undefined): void {
+function appendFilterEntries(
+    entries: SearchPayloadEntries,
+    filter: FilterDefinition,
+    value: FilterValue | undefined,
+    negated = false,
+): void {
     if (filter.kind === 'checkbox') {
         // includeSubtaxa se posílá i bez uložené hodnoty (výchozí true)
         if (isCheckboxChecked(filter, value)) {
@@ -57,6 +71,14 @@ function appendFilterEntries(entries: SearchPayloadEntries, filter: FilterDefini
     if (value === undefined) {
         return;
     }
+    // negace („BEZ zadané hodnoty“) se posílá zvlášť klíčem „<klíč filtru>_not“,
+    // aby backend nemusel luštít hledaný text; nikdy bez hodnoty filtru
+    const negate = isFilterNegated(filter, value, negated);
+    const addNegationFlag = () => {
+        if (negate) {
+            entries.push([negationPayloadKey(filter), 'true']);
+        }
+    };
     if (filter.kind === 'checkboxGroup') {
         // zaškrtnuté volby skupiny (stav komenářů) posílají každá svůj klíč
         const selected = Array.isArray(value) ? value : [];
@@ -81,6 +103,9 @@ function appendFilterEntries(entries: SearchPayloadEntries, filter: FilterDefini
         for (const option of selected) {
             entries.push([filter.payloadKeys[0], String(option.id)]);
         }
+        if (selected.length > 0) {
+            addNegationFlag();
+        }
         return;
     }
     if (filter.kind === 'numberRange' || filter.kind === 'dateRange') {
@@ -93,10 +118,11 @@ function appendFilterEntries(entries: SearchPayloadEntries, filter: FilterDefini
         }
         return;
     }
-    // text / number / textarea
-    const text = String(value).trim();
+    // text / number / textarea – úvodní „!“ je zkratka přepínače, ne hledaný text
+    const text = withoutNegationPrefix(filter, String(value)).trim();
     if (text) {
         entries.push([filter.payloadKeys[0], text]);
+        addNegationFlag();
     }
 }
 
@@ -121,8 +147,12 @@ export function payloadEntriesEqual(a: SearchPayloadEntries, b: SearchPayloadEnt
 }
 
 /** Klíče, které filtr pro zadanou hodnotu skutečně emituje (pro sanity test). */
-export function emittedKeysForFilter(filter: FilterDefinition, value: FilterValue | undefined): readonly string[] {
+export function emittedKeysForFilter(
+    filter: FilterDefinition,
+    value: FilterValue | undefined,
+    negated = false,
+): readonly string[] {
     const entries: SearchPayloadEntries = [];
-    appendFilterEntries(entries, filter, value);
+    appendFilterEntries(entries, filter, value, negated);
     return entries.map(([key]) => key);
 }

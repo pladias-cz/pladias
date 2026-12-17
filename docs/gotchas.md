@@ -337,6 +337,38 @@ Reset hesla (self-service `/forgotPassword` i sysAdmin tlačítko v UsersTable) 
 - **Dynamické i18n klíče z registru filtrů** se typují `t(key as never)` (typované i18n zná jen literály; vzor
   useSearchOptions) – klíče v datech (labelKey/titleKey) nevidí i18n audit, proto sanity test v
   `advancedSearchRequest.test.ts`.
+- **Negativní filtry („hledat BEZ zadané hodnoty“)** – sedm filtrů má v registru flag `negatable`
+  (lokalita, lokalita nebo obec, příjmení i jméno nálezce, pramen, poznámka, původ/projekt). V popoveru je
+  přepínač (`FilterEditor`, zustand slice `negated`), v textovém vstupu slouží jako jeho zkratka **úvodní `!`** –
+  ten je proto v těchto filtrech **rezervovaný** (escape sekvence záměrně není, YAGNI) a před odesláním se z
+  hodnoty ořezává (`withoutNegationPrefix`), aby se nedostal do dotazu ani dvakrát na chip. Do payloadu filtr
+  kromě hodnoty přidá flag `<payloadKeys[0]>_not` (`project[]` → `project_not`); **vlajka bez hodnoty filtrem
+  není** – `hasActiveFilter()` ji záměrně nevyhodnocuje a `buildAdvancedSearchPayload` ji vysílá jen k
+  neprázdné hodnotě, jinak by přepínač naprázdno vypnul ochranu proti vylistování celé tabulky. Přepínač je
+  autoritativní: jeho vypnutí musí smazat i `!` z rozepsané hodnoty, jinak by efekt zkratky přežil.
+- **Negace v SQL potřebuje `COALESCE` a `NOT EXISTS`**: `PageSearchService` staví negativní LIKE jako
+  `lower(COALESCE(col, '')) NOT LIKE …` – bez `COALESCE` by `NOT (NULL LIKE …)` padalo na NULL a záznamy
+  bez údaje, které „nejsou Horák“ také splní, by z výsledku vypadly; u projektu je to totéž přes
+  `(R.project_id IS NULL OR R.project_id NOT IN (:projectIds))`. **Nálezce se neguje `NOT EXISTS` nad
+  poddotazem** (`addFinderFilter`) a `buildFromClause` k tomu nesmí přidat JOIN na `atlas.records_authors`
+  (`hasPositiveFinderFilter`): přes `INNER JOIN` by (a) zmizely záznamy bez nálezců a (b) u záznamu s více
+  nálezcemi by řádek dalšího sběratele splnil `NOT LIKE`, takže by vyloučený záznam ve výsledku zůstal.
+  Kladný a negativní filtr nálezce můžou stát vedle sebe (každý má vlastní výraz). Negace se vztahuje na
+  celou WHERE klauzuli, takže se automaticky promítne do tabulky, kvadrantů, dashboardu i excel exportu.
+- **Negativní textový filtr znamená „neobsahuje“, kladní zůstává přesný**:
+  `SqlUtils.toRegex` jen převádí `*` na `%` – žádné implicitní `%…%` kolem hodnoty.
+  Kladní filtr je proto shoda podle zadaného vzoru (uživatel píše `*pastvin*`); totéž by
+  u negace bylo k ničemu („!Šumava“ by vyloučil jen záznamy s lokalitou přesně rovnou
+  „Šumava“, uživatel by viděl téměř stejné výsledky a soudil, že filtr nefunguje). Proto
+  `PageSearchService.toNegativeRegex` u negativních filtrů (a uvnitř `NOT EXISTS`
+  poddotazu u nálezce) doplní `%…%`, pokud uživatel žádnou masku nezadal; vlastní `*`
+  ani `%` zůstávají závazné. Kladní stranu to nedosahuje – tam je přesné chování
+  záměrně (slučitelnost se starým formulářem).
+- **Nový field Play formuláře potřebuje getter+setter** (platí obecně, nejen `SearchForm`):
+  `formFactory.form(...).bindFromRequest()` váže přes `BeanWrapperImpl`, tedy přes JavaBeans property;
+  přímé vážení public fieldů běží jen při `play.forms.binding.directFieldAccess=true`, což v projektu
+  zapnuté není. Bez accessoru se hodnota do objektu nikdy nedostane a filtr se chová jako prázdný –
+  negace v `SearchForm` se tak chovala úplně stejně jako kladní filtrování.
 
 ### Kategorie substrátu (ne-cevnaté): provázání hlídá jen aplikace
 

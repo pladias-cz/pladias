@@ -186,6 +186,8 @@
         "appComment": "komentarz w aplikacji",
         "commentStatus": "status komentarzy",
         "commented": "tylko z komentarzami",
+        "negated": "szukaj bez tej wartości",
+        "negatedHint": "Znajduje rekordy, w których brakuje podanej wartości – tekst jest szukany jako podciąg („!” na początku to skrót przełącznika).",
         "polygon": "w wielokącie",
         "unresolvedComment": "tylko z nierozwiązanymi komentarzami"
       },

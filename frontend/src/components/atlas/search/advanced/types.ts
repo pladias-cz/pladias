@@ -71,3 +71,9 @@ export type FilterValue = string | boolean | RangeValue | TypeaheadOption[];
 
 /** Stav hodnot filtrů – jen vyplněné (prázdné se při zápisu do store mažou). */
 export type FilterValues = Partial<Record<FilterId, FilterValue>>;
+
+/**
+ * Přepínač negace filtrů („hledej záznamy BEZ zadané hodnoty“) – jen filtry,
+ * které to umí (flag `negatable` v registru). Nezapnutý filtr není v mapě.
+ */
+export type FilterNegations = Partial<Record<FilterId, boolean>>;

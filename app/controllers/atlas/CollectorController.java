@@ -30,7 +30,7 @@ public class CollectorController extends ControllerBase {
             List<Integer> assignedCollectorIds = RecordAuthor.find().query().select("author.id").where().eq("records_id", recordId).findList().stream().map(ra -> ra.getAuthor().getId()).toList();
 
             // Fetch only non-assigned collectors with prefetched author relation
-            List<Author> collectors = Author.find().query().where().notIn("id", assignedCollectorIds).orderBy("surname").findList();
+            List<Author> collectors = Author.find().query().where().notIn("id", assignedCollectorIds).orderBy("surname, name").findList();
 
             List<CollectorOptionDto> dtos = collectors.stream().map(CollectorOptionDto::fromAuthor).toList();
 

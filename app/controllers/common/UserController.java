@@ -1007,7 +1007,7 @@ public class UserController extends ControllerBase {
         List<UserMinimalDto> dtos = User.find().query()
             .where()
             .eq("deleted", false)
-            .orderBy("surname")
+            .orderBy("surname, name")
             .findList()
             .stream()
             .map(t -> new UserMinimalDto(

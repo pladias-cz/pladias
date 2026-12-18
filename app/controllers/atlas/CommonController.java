@@ -67,7 +67,7 @@ public class CommonController extends ControllerBase {
     public Result getCommitters() {
         List<UserOptionDto> users = User.find().query()
             .where().eq("deleted", false)
-            .orderBy("surname")
+            .orderBy("surname, name")
             .findList()
             .stream()
             .map(user -> new UserOptionDto(

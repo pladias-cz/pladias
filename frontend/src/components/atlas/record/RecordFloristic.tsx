@@ -198,6 +198,48 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
                                 }}
                                 lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
                             />
+                            <RecordInlineField
+                                label={t('record.nameOriginal')}
+                                recordId={localRecord.id}
+                                field="ORIGINALNAME"
+                                value={localRecord.taxonOriginal}
+                                onUpdated={data => handleSave('ORIGINALNAME', data)}
+                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                            />
+                            {!isVascular && (
+                                <RecordInlineField
+                                    label={t('record.localityExtra')}
+                                    recordId={localRecord.id}
+                                    field="LOCALITYEXTRA"
+                                    value={localRecord.localityExtra}
+                                    onUpdated={data => handleSave('LOCALITYEXTRA', data)}
+                                    lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                                />
+                            )}
+                            <RecordInlineField
+                                label={t('record.locality')}
+                                recordId={localRecord.id}
+                                field="LOCALITY"
+                                value={localRecord.locality}
+                                onUpdated={data => handleSave('LOCALITY', data)}
+                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                            />
+                            <RecordInlineField
+                                label={t('record.altitudeMin')}
+                                recordId={localRecord.id}
+                                field="ALTITUDEMIN"
+                                value={localRecord?.altitudeMin?.toString() ?? ''}
+                                onUpdated={data => handleSave('ALTITUDEMIN', data)}
+                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                            />
+                            <RecordInlineField
+                                label={t('record.altitudeMax')}
+                                recordId={localRecord.id}
+                                field="ALTITUDEMAX"
+                                value={localRecord?.altitudeMax?.toString() ?? ''}
+                                onUpdated={data => handleSave('ALTITUDEMAX', data)}
+                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                            />
                             {isVascular && (
                                 <SingleSelectEdit
                                     label={t('record.phytochorion')}
@@ -227,86 +269,8 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
                                     lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
                                 />
                             )}
-
-                            {(!isVascular && (
-                                    <>
-                                        <RecordInlineField
-                                            label={t('record.substrateText')}
-                                            recordId={localRecord.id}
-                                            field="SUBSTRATE"
-                                            value={localRecord.substrate}
-                                            onUpdated={data => handleSave('SUBSTRATE', data)}
-                                            lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                                        />
-                                        <RecordInlineField
-                                            label={t('record.chemical')}
-                                            recordId={localRecord.id}
-                                            field="CHEMICAL"
-                                            value={localRecord.chemical}
-                                            onUpdated={data => handleSave('CHEMICAL', data)}
-                                            lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                                        />
-                                        {/*
-                                          Dvě na sebe navázané kategorie: upřesnění je dílčí kategorií
-                                          hlavní, jde tedy zvolit jen tehdy, když hlavní kategorie známe.
-                                          Známe-li jen hlavní, upřesnění zůstává prázdné.
-                                        */}
-                                        <SingleSelectEdit
-                                            label={t('record.substrate1')}
-                                            recordId={localRecord.id}
-                                            currentValue={substrate1Option}
-                                            loadOptions={loadSubstrate1Options}
-                                            field="SUBSTRATE1"
-                                            clearable
-                                            hint={localRecord.substrate2Id ? t('record.substrate1CascadeHint') : undefined}
-                                            onUpdated={(data) => {
-                                                // backend tichou kaskádou smaže upřesnění z jiné hlavní kategorie
-                                                const next = withSubstrate1(substrateStateFrom(localRecord), data.updatedValue);
-                                                setLocalRecord((prev: RecordPladiasFull) => ({
-                                                    ...prev,
-                                                    ...next,
-                                                    lastEditTimestampNum: data.newTimestamp
-                                                }));
-                                                onFieldUpdated?.(data.newTimestamp);
-                                            }}
-                                            lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                                        />
-                                        <SingleSelectEdit
-                                            label={t('record.substrate2')}
-                                            recordId={localRecord.id}
-                                            currentValue={substrate2Option}
-                                            loadOptions={loadSubstrate2Options}
-                                            field="SUBSTRATE2"
-                                            clearable
-                                            clearLabel={t('record.substrate2Clear')}
-                                            disabled={!localRecord.substrate1Id}
-                                            disabledHint={t('record.substrate2NeedsSubstrate1')}
-                                            onUpdated={(data) => {
-                                                // backend odvodí hlavní kategorii od rodiče upřesnění; vymazání upřesnění ji nechá být
-                                                const updated = data.updatedValue;
-                                                const option: SubstrateOption | null =
-                                                    updated !== null && isSubstrateOption(updated) ? updated : null;
-                                                const next = withSubstrate2(substrateStateFrom(localRecord), option);
-                                                setLocalRecord((prev: RecordPladiasFull) => ({
-                                                    ...prev,
-                                                    ...next,
-                                                    lastEditTimestampNum: data.newTimestamp
-                                                }));
-                                                onFieldUpdated?.(data.newTimestamp);
-                                            }}
-                                            lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                                        />
-                                    </>)
-                            )}
-                            <RecordInlineField
-                                label={t('record.nameOriginal')}
-                                recordId={localRecord.id}
-                                field="ORIGINALNAME"
-                                value={localRecord.taxonOriginal}
-                                onUpdated={data => handleSave('ORIGINALNAME', data)}
-                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                            />
-                            {isVascular && (<RecordInlineField
+                            {isVascular && (
+                                <RecordInlineField
                                     label={t('record.nearestTown')}
                                     recordId={localRecord.id}
                                     field="NEARESTTOWNNAME"
@@ -315,48 +279,70 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
                                     lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
                                 />
                             )}
-                            <RecordInlineField
-                                label={t('record.locality')}
-                                recordId={localRecord.id}
-                                field="LOCALITY"
-                                value={localRecord.locality}
-                                onUpdated={data => handleSave('LOCALITY', data)}
-                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                            />
                             {!isVascular && (
                                 <RecordInlineField
-                                    label={t('record.localityExtra')}
+                                    label={t('record.substrateText')}
                                     recordId={localRecord.id}
-                                    field="LOCALITYEXTRA"
-                                    value={localRecord.localityExtra}
-                                    onUpdated={data => handleSave('LOCALITYEXTRA', data)}
+                                    field="SUBSTRATE"
+                                    value={localRecord.substrate}
+                                    onUpdated={data => handleSave('SUBSTRATE', data)}
                                     lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
                                 />
                             )}
-                            <RecordInlineField
-                                label={t('record.comment')}
-                                recordId={localRecord.id}
-                                field="IMPORTCOMMENT"
-                                value={localRecord.comment}
-                                onUpdated={data => handleSave('IMPORTCOMMENT', data)}
-                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                            />
-                            <RecordInlineField
-                                label={t('record.altitudeMin')}
-                                recordId={localRecord.id}
-                                field="ALTITUDEMIN"
-                                value={localRecord?.altitudeMin?.toString() ?? ''}
-                                onUpdated={data => handleSave('ALTITUDEMIN', data)}
-                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                            />
-                            <RecordInlineField
-                                label={t('record.altitudeMax')}
-                                recordId={localRecord.id}
-                                field="ALTITUDEMAX"
-                                value={localRecord?.altitudeMax?.toString() ?? ''}
-                                onUpdated={data => handleSave('ALTITUDEMAX', data)}
-                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
-                            />
+                            {/*
+                              Dvě na sebe navázané kategorie: upřesnění je dílčí kategorií
+                              hlavní, jde tedy zvolit jen tehdy, když hlavní kategorie známe.
+                              Známe-li jen hlavní, upřesnění zůstává prázdné.
+                            */}
+                            {!isVascular && (
+                                <SingleSelectEdit
+                                    label={t('record.substrate1')}
+                                    recordId={localRecord.id}
+                                    currentValue={substrate1Option}
+                                    loadOptions={loadSubstrate1Options}
+                                    field="SUBSTRATE1"
+                                    clearable
+                                    hint={localRecord.substrate2Id ? t('record.substrate1CascadeHint') : undefined}
+                                    onUpdated={(data) => {
+                                        // backend tichou kaskádou smaže upřesnění z jiné hlavní kategorie
+                                        const next = withSubstrate1(substrateStateFrom(localRecord), data.updatedValue);
+                                        setLocalRecord((prev: RecordPladiasFull) => ({
+                                            ...prev,
+                                            ...next,
+                                            lastEditTimestampNum: data.newTimestamp
+                                        }));
+                                        onFieldUpdated?.(data.newTimestamp);
+                                    }}
+                                    lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                                />
+                            )}
+                            {!isVascular && (
+                                <SingleSelectEdit
+                                    label={t('record.substrate2')}
+                                    recordId={localRecord.id}
+                                    currentValue={substrate2Option}
+                                    loadOptions={loadSubstrate2Options}
+                                    field="SUBSTRATE2"
+                                    clearable
+                                    clearLabel={t('record.substrate2Clear')}
+                                    disabled={!localRecord.substrate1Id}
+                                    disabledHint={t('record.substrate2NeedsSubstrate1')}
+                                    onUpdated={(data) => {
+                                        // backend odvodí hlavní kategorii od rodiče upřesnění; vymazání upřesnění ji nechá být
+                                        const updated = data.updatedValue;
+                                        const option: SubstrateOption | null =
+                                            updated !== null && isSubstrateOption(updated) ? updated : null;
+                                        const next = withSubstrate2(substrateStateFrom(localRecord), option);
+                                        setLocalRecord((prev: RecordPladiasFull) => ({
+                                            ...prev,
+                                            ...next,
+                                            lastEditTimestampNum: data.newTimestamp
+                                        }));
+                                        onFieldUpdated?.(data.newTimestamp);
+                                    }}
+                                    lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                                />
+                            )}
                             <RecordInlineField
                                 label={t('record.date')}
                                 recordId={localRecord.id}
@@ -394,38 +380,57 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
                                 }}
                                 lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
                             />
-
+                            <RecordInlineField
+                                label={t('record.comment')}
+                                recordId={localRecord.id}
+                                field="IMPORTCOMMENT"
+                                value={localRecord.comment}
+                                onUpdated={data => handleSave('IMPORTCOMMENT', data)}
+                                lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                            />
+                            {!isVascular && (
+                                <RecordInlineField
+                                    label={t('record.chemical')}
+                                    recordId={localRecord.id}
+                                    field="CHEMICAL"
+                                    value={localRecord.chemical}
+                                    onUpdated={data => handleSave('CHEMICAL', data)}
+                                    lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
+                                />
+                            )}
                         </>}
                         {!canEdit && <>
                             <RecordReadonlyField label={t('record.taxon')} content={localRecord.taxon.nameLat}/>
-                            {isVascular ? (<RecordReadonlyField label={t('record.phytochorion')}
-                                                                content={localRecord.phytochorionRelationName}/>
-                            ) : (
-                                <>
-                                    <RecordReadonlyField label={t('record.substrateText')}
-                                                         content={localRecord.substrate}/>
-                                    <RecordReadonlyField label={t('record.chemical')}
-                                                         content={localRecord.chemical}/>
-                                    <RecordReadonlyField label={t('record.substrate1')}
-                                                         content={localRecord.substrate1Text}/>
-                                    <RecordReadonlyField label={t('record.substrate2')}
-                                                         content={localRecord.substrate2Text}/>
-                                </>
-                            )}
                             <RecordReadonlyField label={t('record.nameOriginal')} content={localRecord.taxonOriginal}/>
-                            {isVascular && (<RecordReadonlyField label={t('record.nearestTown')}
-                                                                 content={localRecord.nearestTownText}/>
-                            )}
-                            <RecordReadonlyField label={t('record.locality')} content={localRecord.locality}/>
                             {!isVascular && (
                                 <RecordReadonlyField label={t('record.localityExtra')}
                                                      content={localRecord.localityExtra}/>
                             )}
-                            <RecordReadonlyField label={t('record.comment')} content={localRecord.comment}/>
+                            <RecordReadonlyField label={t('record.locality')} content={localRecord.locality}/>
                             <RecordReadonlyField label={t('record.altitudeMin')}
                                                  content={localRecord?.altitudeMin?.toString() ?? ''}/>
                             <RecordReadonlyField label={t('record.altitudeMax')}
                                                  content={localRecord?.altitudeMax?.toString() ?? ''}/>
+                            {isVascular && (
+                                <RecordReadonlyField label={t('record.phytochorion')}
+                                                     content={localRecord.phytochorionRelationName}/>
+                            )}
+                            {isVascular && (
+                                <RecordReadonlyField label={t('record.nearestTown')}
+                                                     content={localRecord.nearestTownText}/>
+                            )}
+                            {!isVascular && (
+                                <RecordReadonlyField label={t('record.substrateText')}
+                                                     content={localRecord.substrate}/>
+                            )}
+                            {!isVascular && (
+                                <RecordReadonlyField label={t('record.substrate1')}
+                                                     content={localRecord.substrate1Text}/>
+                            )}
+                            {!isVascular && (
+                                <RecordReadonlyField label={t('record.substrate2')}
+                                                     content={localRecord.substrate2Text}/>
+                            )}
                             <RecordReadonlyField label={t('record.date')} content={localRecord.dateIso}/>
                             <RecordReadonlyField label={t('record.collectors')}
                                                  content={localRecord.recordAuthors.map(s => s.authorFullName ?? '').join('; ')}/>
@@ -440,6 +445,11 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
                                     ))
                                 )}
                             </div>
+                            <RecordReadonlyField label={t('record.comment')} content={localRecord.comment}/>
+                            {!isVascular && (
+                                <RecordReadonlyField label={t('record.chemical')}
+                                                     content={localRecord.chemical}/>
+                            )}
                         </>}
                     </Card.Body>
                 </Card>

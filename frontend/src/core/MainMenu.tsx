@@ -39,7 +39,7 @@ const MainMenu = React.forwardRef<HTMLDivElement>(function MainMenu(_props, ref)
     const {t} = useTranslation();
     const navigate = useNavigate();
 
-    const {hasAtlasModule, hasBiblioModule, hasMeasurementsModule} = useInstanceConfig();
+    const {hasAtlasModule, hasBiblioModule, hasMeasurementsModule, isVascular} = useInstanceConfig();
     const {isMapAdmin, isTraitAdmin, isSysAdmin, isTaxonAdmin, isAsyncImporter, userEmail} = useUser();
     const {projectName} = useProjectName();
 
@@ -106,6 +106,11 @@ const MainMenu = React.forwardRef<HTMLDivElement>(function MainMenu(_props, ref)
                                                           to="/atlas/importCSV">{t('menu.atlas.importCSV')}</NavDropdown.Item>
                                     )}
                                 </ActiveDropdown>
+                                {!isVascular && (
+                                    <Nav.Link as={NavLink} to="/atlas/advancedSearch">
+                                        {t('menu.atlas.advancedSearch')}
+                                    </Nav.Link>
+                                )}
                                 {isMapAdmin && (
                                     <ActiveDropdown title={t('menu.atlasAdmin.dropdown')} prefixes={['/atlasAdmin']}>
                                         <NavDropdown.Item as={NavLink}

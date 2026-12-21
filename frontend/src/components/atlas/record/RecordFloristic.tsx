@@ -129,7 +129,7 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
             'LOCALITY': 'locality',
             'ORIGINALNAME': 'taxonOriginal',
             'NEARESTTOWNNAME': 'nearestTownText',
-            'IMPORTCOMMENT': 'comment',
+            'IMPORTCOMMENT': 'note',
             'ALTITUDEMIN': 'altitudeMin',
             'ALTITUDEMAX': 'altitudeMax',
             'DATE': 'dateIso',
@@ -381,10 +381,10 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
                                 lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
                             />
                             <RecordInlineField
-                                label={t('record.comment')}
+                                label={t('record.note')}
                                 recordId={localRecord.id}
                                 field="IMPORTCOMMENT"
-                                value={localRecord.comment}
+                                value={localRecord.note}
                                 onUpdated={data => handleSave('IMPORTCOMMENT', data)}
                                 lastEditTimestampNum={localRecord.lastEditTimestampNum || 0}
                             />
@@ -445,7 +445,7 @@ export default function RecordFloristic({record, onFieldUpdated}: RecordFloristi
                                     ))
                                 )}
                             </div>
-                            <RecordReadonlyField label={t('record.comment')} content={localRecord.comment}/>
+                            <RecordReadonlyField label={t('record.note')} content={localRecord.note}/>
                             {!isVascular && (
                                 <RecordReadonlyField label={t('record.chemical')}
                                                      content={localRecord.chemical}/>

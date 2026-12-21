@@ -719,12 +719,12 @@ export function PladiasRecordsTable({
                                                 )}
                                             </div>
                                             <div className="col-md-6">
-                                                {/* Importní poznámka (Record.comment) – pro kontrolu často klíčová
+                                                {/* Importní poznámka (Record.note) – pro kontrolu často klíčová
                                         pro třídění záznamů; v Excel exportech je, tady chyběla. */}
-                                                {record.comment && (
+                                                {record.note && (
                                                     <>
                                                         <br/>
-                                                        <b>{t('atlas.mapDetail.comment')}:</b> {record.comment}
+                                                        <b>{t('atlas.mapDetail.comment')}:</b> {record.note}
                                                     </>
                                                 )}
 

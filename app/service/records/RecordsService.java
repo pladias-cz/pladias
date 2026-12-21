@@ -345,8 +345,8 @@ public class RecordsService {
     }
 
     private void updateImportComment(User currentUser, Record record, String newValue) {
-        String oldValue = record.getComment() == null ? "" : record.getComment();
-        record.setComment(newValue);
+        String oldValue = record.getNote() == null ? "" : record.getNote();
+        record.setNote(newValue);
         saveRecordHistory(currentUser, record.getId(), "import_comment_edit", oldValue, newValue, RecordChangeType.DESCRIPTION);
     }
 

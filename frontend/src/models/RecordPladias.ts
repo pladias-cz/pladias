@@ -53,7 +53,7 @@ export interface RecordPladias {
     substrate2Id: number | null;
     substrate2Text: string | null;
 
-    comment: string | null;
+    note: string | null;
     remarkExcerption: string | null;
     remarkOther: string | null;
     remarkDoubt: string | null;

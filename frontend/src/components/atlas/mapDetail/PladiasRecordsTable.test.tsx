@@ -329,7 +329,7 @@ describe('PladiasRecordsTable – importní poznámka v rozbaleném detailu', ()
 
     it('záznam s importní poznámkou ji vypíše v rozbaleném detailu', () => {
         renderTable(
-            [{...makeRecord(201, 1, 'Autor s poznámkou'), comment: 'Duplicitní nález'} as unknown as RecordPladias],
+            [{...makeRecord(201, 1, 'Autor s poznámkou'), note: 'Duplicitní nález'} as unknown as RecordPladias],
         );
 
         // sbalený řádek poznámku neobsahuje, sloupec Původ má jen název projektu

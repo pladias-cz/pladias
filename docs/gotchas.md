@@ -555,7 +555,7 @@ Uživatel nemůže svůj komentář editovat aby nedocházelo k nejasnostem s oh
 Legacy aplikace nabízela u komentáře tři akce: „přesunout mezi vyřízené“, „přidat text komentáře do poznámky“
 a „zcela vymazat bez zohlednění“. První odpovídá `resolve`, třetí dnešnímu `DELETE` (který je ale **soft** – text
 zůstává v `records_history`, takže „bez zohlednění“ v plném smyslu obnoven nebyl). Druhá akce chyběla úplně a je
-obnovená jako `POST /atlas/record/comment/:id/move-to-record-comment`: text se přilepí za `Record.comment`
+obnovená jako `POST /atlas/record/comment/:id/move-to-record-comment`: text se přilepí za `Record.note`
 (importní poznámka, `Record.java:126`) a komentář se smaže, v jedné transakci. Právo je právo na komentář
 (`isUserElligibleToEditEverything`), ne právo na pole záznamu – proto endpoint navíc kontroluje zámek záznamu,
 aby uzamčený záznam šlo poznámkovat jen běžnou cestou `PATCH {key: IMPORTCOMMENT}`.

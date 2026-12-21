@@ -152,7 +152,7 @@ public class ModifiedRecordsExportService {
             : "");
         recordData.add(QuadrantsSerializer.serialize(record.getQuadrant().get()) +
             MapSquaresSerializer.serialize(record.getMapSquares()));
-        recordData.add(record.getComment());
+        recordData.add(record.getNote());
         return recordData;
     }
 }

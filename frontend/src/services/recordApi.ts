@@ -34,13 +34,13 @@ export interface RecordFieldPatchResult {
 
 /**
  * Výsledek akce „přenes text komentáře do poznámky“ – id smazaného komentáře a
- * NOVÝ text poznámky záznamu (`Record.comment`). Návrat poznámky umožňuje FE
+ * NOVÝ text poznámky záznamu (`Record.note`). Návrat poznámky umožňuje FE
  * zaktualizovat výpis rovnou z odpovědi, bez spoléhání na načasování refetche
  * (srov. `useOptimisticRecord`).
  */
 export interface MoveCommentToNoteResult {
     id: number;
-    comment: string | null;
+    note: string | null;
 }
 
 /** GET /api/react/atlas/record/{id}/full – záznam se všemi relacemi. */
@@ -84,9 +84,10 @@ export async function resolveComment(commentId: number): Promise<void> {
 
 /**
  * POST /api/react/atlas/record/comment/{id}/move-to-record-comment – legacy akce
- * „přidat text komentáře do poznámky“: text se přilepí za `Record.comment` a komentář se smaže.
+ * „přidat text komentáře do poznámky“: za `Record.note` se přilepí položka
+ * `Autor komentáře, dd.MM.yyyy HH:mm: text` (do neprázdné poznámky za středník) a komentář se smaže.
  * Vrací NOVÝ text poznámky, aby volající mohl okamžitě zaktualizovat její výpis
- * (karta „Floristický záznam“ se řídí `localRecord.comment`, ne přímým refetchem).
+ * (karta „Floristický záznam“ se řídí `localRecord.note`, ne přímým refetchem).
  */
 export async function moveCommentTextToRecordComment(commentId: number): Promise<MoveCommentToNoteResult> {
     const envelope = requireEnvelope(

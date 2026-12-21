@@ -69,7 +69,7 @@ public abstract class SharedRecordWrapperBuilder extends RecordDetailsBuilderBas
         resolveFinders(recordRow, item, errors, warnings);
 
         String comment = recordRow.get(colMapper.getColumn(IExcelTableColumns.COMMENT_COLUMN_ID));
-        item.setComment(normalizeSpaces(comment));
+        item.setNote(normalizeSpaces(comment));
 
         return populateCustomDetails(item, recordRow, errors, warnings, infos);
     }

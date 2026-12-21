@@ -123,7 +123,10 @@ public class Record extends Model {
     @JoinColumn(name = "biblio_id", referencedColumnName = "id")
     private Bibliography bibliography;
 
-    private String comment;
+    // Poznámka k importu záznamu. Property se jmenuje `note`, aby se nepletla s entitou
+    // komentářů (`comments` / RecordComment); DB sloupec zůstává historický `comment`.
+    @Column(name = "comment")
+    private String note;
 
     @OneToOne
     @Column(name = "project_id")
@@ -557,12 +560,12 @@ public class Record extends Model {
         this.herbariums = herbariums;
     }
 
-    public String getComment() {
-        return comment;
+    public String getNote() {
+        return note;
     }
 
-    public void setComment(String comment) {
-        this.comment = comment;
+    public void setNote(String note) {
+        this.note = note;
     }
 
     public Project getProject() {

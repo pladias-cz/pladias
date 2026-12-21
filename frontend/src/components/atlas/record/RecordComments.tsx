@@ -125,7 +125,7 @@ export default function RecordComments({recordId, canResolveComments}: RecordCom
         try {
             await moveCommentTextToRecordComment(commentId);
             // komentář zmizel ze seznamu a text se přilepil za poznámku záznamu
-            // (Record.comment). Obojí se zobrazuje z `localRecord` / cache `recordFull`,
+            // (Record.note). Obojí se zobrazuje z `localRecord` / cache `recordFull`,
             // které se s refetchem nespolehlivě synchronizují (leaf editor drží vlastní
             // `draft`). Spolehlivě pomůže až kompletní znovu načtení stránky z serveru –
             // stejné, co dělal uživatel ručně klávesou F5. Stejný vzor jako handleConfirmMove.

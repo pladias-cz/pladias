@@ -11,6 +11,7 @@ import play.mvc.Http;
 import utils.SessionUtils;
 import utils.TimestampUtils;
 
+import java.text.SimpleDateFormat;
 import java.util.List;
 import java.util.Map;
 
@@ -163,20 +164,36 @@ public class RecordsCommentsService {
     }
 
     /**
-     * Append the comment text to the record's note ({@code Record.comment} – legacy
+     * Append the comment text to the record's note ({@code Record.note} – legacy
      * „Přidat text komentáře do poznámky“) and delete the comment, in one step. Legacy moved the text
      * out of the comment so that the resolver kept it while getting rid of the comment itself.
+     * <p>
+     * The appended entry is attributed so authorship and time survive the comment deletion:
+     * {@code Autor Komentující, dd.MM.yyyy HH:mm: text}. Prázdná poznámka začíná rovnou takovou
+     * entry; do neprázdné se vkládá za středník a mezeru. Jde o jméno <em>autor komentáře</em> (ne řešitele)
+     * a o čas vytvoření komentáře. Při běžné editaci poznámky ({@code PATCH {key: IMPORTCOMMENT}})
+     * se žádné hlavičky nevkládají – formát platí jen pro tento mechanismus.
      *
      * @param comment     the comment to move out (already loaded by the caller)
-     * @param currentUser the current user
+     * @param currentUser the current user (resolver)
      * @return map with the deleted comment id and the new record note
      */
     public Map<String, Object> moveCommentTextToRecordComment(RecordComment comment, User currentUser) {
         Record record = comment.getRecord();
 
-        String oldNote = record.getComment() == null ? "" : record.getComment();
-        String note = oldNote.isEmpty() ? comment.getMessage() : oldNote + "\n" + comment.getMessage();
-        record.setComment(note);
+        // Atribuce položky: autor komentáře + čas jeho vytvoření (ne autora přesunu / času přesunu),
+        // aby zůstala dohledatelná i po smazání komentáře.
+        java.util.Date commentedAt = comment.getCreateTimestamp() != null
+            ? comment.getCreateTimestamp() : new java.util.Date(); // obrana proti imported bez timestampu
+        String timestamp = new SimpleDateFormat("dd.MM.yyyy HH:mm").format(commentedAt);
+        // importované komentáře mohou mít author_id NULL (schema to dovoluje)
+        String authorName = comment.getAuthor() != null ? comment.getAuthor().getFullname() : "import";
+        String message = comment.getMessage() != null ? comment.getMessage() : "";
+        String entry = authorName + ", " + timestamp + ": " + message;
+
+        String oldNote = record.getNote() == null ? "" : record.getNote();
+        String note = oldNote.isEmpty() ? entry : oldNote + "; " + entry;
+        record.setNote(note);
         record.update();
         RecordHistory.build(
             record.getId().longValue(), currentUser, RecordChangeType.DESCRIPTION,
@@ -186,7 +203,7 @@ public class RecordsCommentsService {
 
         return Map.of(
             "id", comment.getId(),
-            "comment", note
+            "note", note
         );
     }
 

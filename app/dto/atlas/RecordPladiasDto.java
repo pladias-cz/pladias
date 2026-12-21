@@ -94,7 +94,7 @@ public record RecordPladiasDto(
     String substrateCategoryText,
 
     // Remarks and comments
-    String comment,
+    String note,
     String remarkExcerption,
     String remarkOther,
     String remarkDoubt,
@@ -443,7 +443,7 @@ public record RecordPladiasDto(
             extension != null ? extension.getSubstrateCategoryText() : null,
 
             // Remarks and comments
-            record.getComment(),
+            record.getNote(),
             record.getRemarkExcerption(),
             record.getRemarkOther(),
             record.getRemarkDoubt(),

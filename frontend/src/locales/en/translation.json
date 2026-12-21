@@ -993,7 +993,7 @@
     "chemical": "Chemical data",
     "clickOnMap": "Click on the map to select a new position",
     "collectors": "Collectors",
-    "comment": "Import note",
+    "note": "Import note",
     "commentActionFailed": "The comment operation failed.",
     "commentAuthor": "Author",
     "commentDate": "Date",

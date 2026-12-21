@@ -6,7 +6,7 @@ import '@/i18n/i18n';
 /**
  * Regression: karta „Floristický záznam“ se řídí `draft` stavem editoru, který se
  * inicializuje z `value` jen při mountu. Akce „přidat text komentáře do poznámky“
- * přepíše `comment` na serveru i v `localRecord`, ale editor ho musel dosud převzít
+ * přepíše `note` na serveru i v `localRecord`, ale editor ho musel dosud převzít
  * až po F5 (remount). Editor teď přebírá vnější změnu `value`, ale nesmížrát
  * rozepsaný text, když uživatel zrovna edituje.
  */

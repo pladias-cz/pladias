@@ -104,7 +104,7 @@ public record RecordPladiasFullDto(
     String substrate2Text,
 
     // Remarks and comments
-    String comment,
+    String note,
     String remarkExcerption,
     String remarkOther,
     String remarkDoubt,
@@ -426,7 +426,7 @@ public record RecordPladiasFullDto(
                 ? record.getNonVascularExtension().getSubstrate2().getId() : null,
             record.getNonVascularExtension() != null && record.getNonVascularExtension().getSubstrate2() != null
                 ? record.getNonVascularExtension().getSubstrate2().getKeyCz() : null,
-            record.getComment(), record.getRemarkExcerption(), record.getRemarkOther(), record.getRemarkDoubt(),
+            record.getNote(), record.getRemarkExcerption(), record.getRemarkOther(), record.getRemarkDoubt(),
             unresolvedCommentsCount, comments, record.hasHistory(), herbariums, record.isHerbariumQuality(),
             record.getSource(), record.getOriginalId(), licenseId, licenseName,
             projectId, projectName, institutionName, record.isLocked(), record.isIncludedInMap(),

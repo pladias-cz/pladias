@@ -101,7 +101,7 @@ public class BasicCsvRecordGenerator {
             list.add(record.getOriginalityStatus() != null ? record.getOriginalityStatus().getName() : "");
             list.add(record.getProject() != null ? record.getProject().getAbbrev() : "");
             list.add(StringUtils.defaultIfEmpty(record.getOriginalId(), ""));
-            list.add(StringUtils.defaultIfEmpty(record.getComment(), ""));
+            list.add(StringUtils.defaultIfEmpty(record.getNote(), ""));
             String isProtectedLocation = java.lang.Boolean.toString(shouldHideLocation(settings.isProtected(), record));
             list.add(isProtectedLocation);
             list.add(getNearestTownText(record));

@@ -162,7 +162,7 @@ public class RecordCommentController extends ControllerBase {
 
     /**
      * POST /atlas/record/comment/:commentId/move-to-record-comment
-     * Append the comment text to the record's note (Record.comment) and delete the comment –
+     * Append the comment text to the record's note (Record.note) and delete the comment –
      * legacy action „Přidat text komentáře do poznámky“.
      */
     public Result moveCommentTextToRecordComment(Http.Request request, Long commentId) {

@@ -39,6 +39,8 @@ public class SearchTableDataGenerator
         list.add(guardNullValue(r.getHerbaria()));
         list.add(guardNullValue(r.getPhytochorion()));
         list.add(guardNullValue(r.getQuadrant()));
+        // PageSearchResults.Row je legacy search DTO napojené přímo na SQL (R.comment) –
+        // jeho API se nejmenuje `note`, na rozdíl od entity Record.
         list.add(guardNullValue(r.getComment()));
         list.add(guardNullValue(r.getValidationStatus()));
         list.add(guardNullValue(r.getOriginality()));

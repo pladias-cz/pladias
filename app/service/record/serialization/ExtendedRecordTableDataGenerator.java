@@ -46,7 +46,7 @@ public class ExtendedRecordTableDataGenerator
         list.add(HerbariumsSerializer.serialize(r.getHerbariums()));
         list.add(getPhytochorion(r));
         list.add(getQuadrant(r));
-        list.add(guardNullValue(r.getComment()));
+        list.add(guardNullValue(r.getNote()));
         list.add(r.getValidationStatus() != null ? r.getValidationStatus().getDescription() : "");
         list.add(r.getOriginalityStatus().getName());
         list.add(r.getProject().getName());

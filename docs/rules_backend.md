@@ -166,7 +166,7 @@ Legacy akce „Přidat text komentáře do poznámky“ – sjednocuje editaci p
 - navíc `record.isLocked() == false` a `record.isEditationAllowed() == true` – poznámka je pole záznamu, takže uzamčený záznam nesmí být poznamenán obezímkou přes komentář
 
 **Související akce (jedna transakce):**
-- text komentáře se přilepí za `Record.comment` (odděleně newline; prázdná/NULL poznámka se pouze nastaví)
+- text komentáře se přilepí za `Record.note` ve formátu `Autor komentáře, dd.MM.yyyy HH:mm: text` (do neprázdné poznámky za středník a mezeru; prázdná/NULL poznámka začíná přímo touto položkou – atribuce se vkládá jen pro tento mechanismus, ne při běžné editaci poznámky)
 - `RecordHistory` pole `import_comment_edit` se `oldValue`/`newValue` (shodné s `PATCH {key: IMPORTCOMMENT}`)
 - následně plné smazání komentáře jako `DELETE /atlas/record/comment/:id` (soft delete, vyčištění `users_comments`, historie „comment deleted“)
 

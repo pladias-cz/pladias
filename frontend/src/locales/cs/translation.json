@@ -1047,6 +1047,7 @@
     "notFound": "Záznam nebyl nalezen",
     "origin": "Původ",
     "originalId": "Externí ID",
+    "originalFilename": "Původní název souboru",
     "originality": "Původnost",
     "originalityStatus": {
       "cultivated": "Pěstovaný",

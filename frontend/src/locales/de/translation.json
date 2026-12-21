@@ -1047,6 +1047,7 @@
     "notFound": "Datensatz nicht gefunden",
     "origin": "Herkunft",
     "originalId": "Externe ID",
+    "originalFilename": "Ursprünglicher Dateiname",
     "originality": "Ursprünglichkeit",
     "originalityStatus": {
       "cultivated": "Kultiviert",

@@ -304,13 +304,17 @@ public record RecordPladiasFullDto(
 
         BatchDto batchDto = null;
         if (batch != null) {
+            // Původní název importovaného souboru drží atlas.excel (1:1 s dávkou,
+            // viz uq_excel_batch_id); legacy dávky bez Excel záznamu ho nemají.
+            Excel importedExcel = Excel.find().query().where().eq("batch.id", batch.getId()).findOne();
             batchDto = new BatchDto(
                 batch.getId(),
                 batch.getAuthor() != null ? batch.getAuthor().getId() : null,
                 batch.getAuthor() != null ? batch.getAuthor().getFullname() : null,
                 batch.getCommitter() != null ? batch.getCommitter().getId() : null,
                 batch.getCommitter() != null ? batch.getCommitter().getFullname() : null,
-                batch.getCreateTimestamp(), batch.getImported());
+                batch.getCreateTimestamp(), batch.getImported(),
+                importedExcel != null ? importedExcel.getFilename() : null);
         }
 
         BibliographyDto biblioDto = null;
@@ -495,7 +499,9 @@ public record RecordPladiasFullDto(
         Long committerId,
         String committerName,
         Timestamp createTimestamp,
-        Boolean imported
+        Boolean imported,
+        /** Původní název souboru, ze kterého byla dávka importována (atlas.excel.filename). */
+        String originalFilename
     ) {
     }
 

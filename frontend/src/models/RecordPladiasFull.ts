@@ -45,6 +45,8 @@ export interface BatchDetail {
     committerName: string | null;
     createTimestamp: string | null;
     imported: boolean | null;
+    /** Původní název souboru, ze kterého byla dávka importována (atlas.excel.filename). */
+    originalFilename: string | null;
 }
 
 /**

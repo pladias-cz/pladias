@@ -1046,6 +1046,7 @@
     "notFound": "Nie znaleziono rekordu",
     "origin": "Pochodzenie",
     "originalId": "ID zewnętrzne",
+    "originalFilename": "Oryginalna nazwa pliku",
     "originality": "Pierwotność",
     "originalityStatus": {
       "cultivated": "Uprawiany",

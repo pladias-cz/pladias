@@ -192,6 +192,10 @@ export default function RecordRemarks({record, onFieldUpdated}: RecordRemarksPro
                         <h5>Technické info</h5>
                         <RecordReadonlyField label={t('record.batch')}
                                              content={localRecord.batch.id.toString()}/>
+                        {localRecord.batch.originalFilename?.trim() && (
+                            <RecordReadonlyField label={t('record.originalFilename')}
+                                                 content={localRecord.batch.originalFilename}/>
+                        )}
                         <RecordReadonlyField label="ID" content={localRecord.id.toString()}/>
                         <RecordReadonlyField label={t('record.uploaded')}
                                              content={localRecord.batch.authorName + ' ' + localRecord.batch.createTimestamp}/>

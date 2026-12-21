@@ -1047,6 +1047,7 @@
     "notFound": "Record not found",
     "origin": "Origin",
     "originalId": "External ID",
+    "originalFilename": "Original filename",
     "originality": "Originality",
     "originalityStatus": {
       "cultivated": "Cultivated",

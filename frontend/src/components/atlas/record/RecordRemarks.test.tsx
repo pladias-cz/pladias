@@ -17,7 +17,7 @@ import type {RecordPladiasFull} from '@/models/RecordPladiasFull';
 function makeRecord(): RecordPladiasFull {
     return {
         id: 7,
-        batch: {id: 3, authorName: 'Autor dávky', createTimestamp: '2026-01-01'},
+        batch: {id: 3, authorName: 'Autor dávky', createTimestamp: '2026-01-01', originalFilename: 'flora_2026.xlsx'},
         mapSquares: [],
         herbariums: [],
         projectName: 'Atlas',
@@ -46,6 +46,8 @@ describe('RecordRemarks – Technické info', () => {
 
         expect(screen.getByText('Dopočtený fytochorion')).toBeInTheDocument();
         expect(screen.getByText('Nadm. výška aprox.')).toBeInTheDocument();
+        expect(screen.getByText('Původní název souboru')).toBeInTheDocument();
+        expect(screen.getByText('flora_2026.xlsx')).toBeInTheDocument();
     });
 
     it('ne-cevnatá instance obě pole skryje a zbytek sekce ponechá', () => {

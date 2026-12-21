@@ -516,8 +516,23 @@ UserController:
     passwordRequired: Je vyžadováno původní heslo.
     newPasswordRequired: Je vyžadováno nové heslo.
     confirmNewPasswordRequired: Je vyžadováno potvrzení nového hesla.
-    emailChangedNotificationSubject: Změna e-mailu v Pladias
+    emailChangedNotificationSubject: Změna e-mailu v {0}
     emailChangedNotificationContents: Váš e-mail byl změněn z {0} na {1}. Pokud jste tuto změnu neprovedli vy, kontaktujte prosím administrátora systému.
+    newUserWelcomeSubject: Vítejte v {0}
+    newUserAddedWelcomeMessage: |
+        Dobrý den,
+
+        právě jste byli zaregistrováni do systému {0}.
+        Nalogovat se můžete zde: {1}/login
+        Login: {2}
+        Heslo: {3}
+
+        Heslo si můžete v aplikaci změnit (na adrese {1}/changePassword).
+
+        Před prvním vstupem do databáze si prosím přečtěte prohlášení o nakládání s daty, na které se dostanete ze vstupní stránky databáze.
+
+        S pozdravem,
+        tým {0}.
 
 MapAdminUserRights:
     invalidRequest: Neplatný požadavek.

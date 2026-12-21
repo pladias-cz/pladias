@@ -8,6 +8,7 @@ import controllers.ControllerBase;
 import controllers.security.Authorized;
 import controllers.security.AuthorizedAsSysAdmin;
 import dto.UserMinimalDto;
+import global.ServerConstants;
 import io.ebean.DB;
 import mail.MailMessageBuilder;
 import mail.MailService;
@@ -182,7 +183,7 @@ public class UserController extends ControllerBase {
             // Notify the previous address so an unauthorized change cannot go unnoticed
             try {
                 MailMessageBuilder builder = new MailMessageBuilder();
-                builder.setSubject(messages.at("UserController.emailChangedNotificationSubject"));
+                builder.setSubject(messages.at("UserController.emailChangedNotificationSubject", _configService.getDisplayName()));
                 builder.setContents(messages.at("UserController.emailChangedNotificationContents", originalEmail, newEmail));
                 builder.addRecipient(originalEmail);
                 _mailService.sendMail(builder.build());
@@ -994,11 +995,18 @@ public class UserController extends ControllerBase {
         }
     }
 
+    /**
+     * Uvítací e-mail nově zaregistrovaného uživatele. Název instance ani veřejná URL se v textu
+     * nezapisují natvrdo – název bere z direktivy {@code server.displayName}, odkazy z
+     * {@code server.hostname} ({@link ServerConstants#baseUrl()}), takže klon aplikace stačí
+     * přenastavit v conf souboru (text je součást bundle conf/messages.yaml).
+     */
     private void notifyNewUser(User user, String password) throws MessagingException, UnsupportedEncodingException, IllegalBlockSizeException, BadPaddingException {
         Messages messages = this.getMessages(user);
         MailMessageBuilder builder = new MailMessageBuilder();
-        builder.setSubject(String.format("Vítejte v projektu %s", _configService.getDbMessage(PlayMessage.PROJECT_NAME_KEY)));
-        builder.setContents(String.format(_configService.getDbMessage(PlayMessage.NEW_USER_MAIL_KEY), user.getEmail(), password));
+        builder.setSubject(messages.at("UserController.newUserWelcomeSubject", _configService.getDisplayName()));
+        builder.setContents(messages.at("UserController.newUserAddedWelcomeMessage",
+            _configService.getDisplayName(), ServerConstants.baseUrl(), user.getEmail(), password));
         builder.addRecipient(user.getEmail());
         _mailService.sendMail(builder.build());
     }

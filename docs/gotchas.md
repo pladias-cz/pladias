@@ -126,6 +126,31 @@ Reset hesla (self-service `/forgotPassword` i sysAdmin tlačítko v UsersTable) 
 - nová žádost token **přepíše** (platnost má jen poslední), po úspěšném resetu se
   řádek maže; audit: `UserActivity.PasswordReset` (22).
 
+### Texty e-mailů: název a URL instance jen z konfigurace
+
+Texty v `conf/messages.yaml` nesmí obsahovat název aplikace ani doménu natvrdo – klon aplikace
+(`conf/pladias.conf`, `conf/dalibor.conf`, `conf/slovak.conf`, `conf/cevs.conf`) by je zdědil špatně.
+Používají se proto placeholdery `MessageFormat` a hodnoty se předávají z konfiguračních direktiv:
+
+- `server.displayName` – krátký název instance (`ServerConstants.getDisplayName()`,
+  `IConfigService.getDisplayName()`), bez direktivy se fallbackuje na doménu,
+- `server.hostname` (+ volitelná `server.protocol`) – základ veřejných odkazů
+  `ServerConstants.baseUrl()` → `<protocol>://<hostname>`,
+- název pro UI se dál bere z DB `PlayMessage.project_name` (editor textů); do e-mailů se používá
+  `server.displayName`, protože `project_name` je rich text (FE si z něj musí odstraňovat HTML tagy).
+
+Úskalí:
+- **`conf/_messages` je mrtvý archiv** – play-i18n načítá jen soubory s basename `messages`
+  (`play.i18n.files = ["messages"]`); texty se mění výhradně v `conf/messages.yaml`
+  (+ `conf/messages.yaml.en`), delší mail texty se v YAML píší jako block scalar `|`.
+- `messages.at(...)` běží přes `MessageFormat`: závorové závorky jsou placeholdery a apostrof je
+  speciální znak (musí se zdvojit). Zapomenutý argument žádnou chybu nehodí – v textu zůstane
+  `{1}`, takže nové texty buď pokryj testem, nebo je ověř na odeslaném e-mailu.
+- uvítací e-mail býval text v DB (`play_messages.key = 'new_user_mail'`); po přesunu do bundle
+  zůstávají DB řádky jako sirotci (neškodné) a sysAdmin editor je nezobrazuje –
+  `PlayMessage.getConstantKeys()` reflektuje jen konstanty `*_KEY`.
+
+
 ---
 
 ## Permissions

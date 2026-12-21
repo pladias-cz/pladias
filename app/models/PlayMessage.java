@@ -18,7 +18,9 @@ public class PlayMessage extends Model {
     public static final String LOGIN_PAGE_TEXTS_KEY = "login_page_texts";
     public static final String LOGIN_PAGE_TITLES_KEY = "login_page_titles";
     public static final String MAIN_PAGE_TEXTS_KEY = "main_page_texts";
-    public static final String NEW_USER_MAIL_KEY = "new_user_mail";
+    // Pozn.: uvítací e-mail nového uživatele (dřívější konstanta new_user_mail) byl přesunut
+    // do bundle conf/messages.yaml (UserController.newUserAddedWelcomeMessage) – název instance
+    // a veřejná URL se v něm parametrizují direktivami server.displayName / server.hostname.
     public static final String PROJECT_NAME_KEY = "project_name";
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "public.play_messages_id_seq")

@@ -2,6 +2,7 @@ package service.config;
 
 import com.google.inject.Inject;
 import com.typesafe.config.Config;
+import global.ServerConstants;
 import models.PlayMessage;
 import models.types.LanguageCode;
 import platform.ProjectConstants;
@@ -95,6 +96,15 @@ public class ConfigService implements IConfigService {
 
         throw new UnsupportedOperationException(
             String.format("Message with key '%s' and language '%s' not found in database", key, language));
+    }
+
+    /**
+     * Název instance (direktiva {@code server.displayName}) pro texty e-mailů. Instance bez
+     * direktivy spadne na {@link ServerConstants#getDisplayName()} – tam je i fallback na doménu.
+     */
+    @Override
+    public String getDisplayName() {
+        return getStringOrDefault(ServerConstants.DisplayNameKey, ServerConstants.getDisplayName());
     }
 
     @Override

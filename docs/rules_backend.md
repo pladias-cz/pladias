@@ -676,6 +676,8 @@ Třída `SynonymController` je anotována `@Security.Authenticated(AuthorizedAsT
 
 **GET přehled:** `GET /playmessage/:key` (povinný query parametr `lang`, s fallbackem na češtinu), `GET /playmessage/all` (povinný `lang`, bez fallbacku) a `GET /playmessage/all/all-languages` – každý přihlášený; `GET /playmessage/admin/all` (konstanty včetně hodnot `null` u jazyků, které v DB dosud nejsou) – sysAdmin.
 
+**Pozn.:** uvítací e-mail nového uživatele (`new_user_mail`) už v DB textech není – přesunut do bundle `conf/messages.yaml` (`UserController.newUserWelcomeSubject`, `UserController.newUserAddedWelcomeMessage`), kde se název a URL instance parametrizují direktivami `server.displayName` / `server.hostname` (viz gotchas). Řádky `new_user_mail` v `play_messages` zůstávají jako sirotci.
+
 ---
 
 ## Přehled rolí

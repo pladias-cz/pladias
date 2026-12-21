@@ -30,6 +30,9 @@ public interface IConfigService {
 
     String getDbMessage(String key, LanguageCode language);
 
+    /** Krátký název instance (direktiva {@code server.displayName}), pro texty e-mailů. */
+    String getDisplayName();
+
     boolean hasAtlasModule();
 
     boolean hasTraitModule();

@@ -99,6 +99,11 @@ public class DBMigrationConfigService implements IConfigService {
     }
 
     @Override
+    public String getDisplayName() {
+        throw new UnsupportedOperationException(UNSUPPORTED_MESSAGE);
+    }
+
+    @Override
     public boolean hasAtlasModule() {
         throw new UnsupportedOperationException(UNSUPPORTED_MESSAGE);
     }

@@ -38,6 +38,8 @@ interface FilterEditorProps {
     options?: TypeaheadOption[];
     /** Provider pro taxon autocomplete (jen taxonName). */
     taxonProvider?: AutocompleteProvider<TaxonId>;
+    /** Provider pro našeptávač filtru „hlavní skupina“ (vyšší ranky). */
+    mainGroupProvider?: AutocompleteProvider<TaxonId>;
     /** Doprovodný filtr (podtaxony u taxonu) – checkbox pod vstupem. */
     companion?: FilterDefinition;
     companionValue?: FilterValue;
@@ -57,6 +59,7 @@ export function FilterEditor({
                                  onChange,
                                  options,
                                  taxonProvider,
+                                 mainGroupProvider,
                                  companion,
                                  companionValue,
                                  onCompanionChange,
@@ -89,6 +92,12 @@ export function FilterEditor({
     const taxonSelected = (Array.isArray(value) ? value : [])
         .map((option) => ({id: Number(option.id), nameLat: option.label, nameHtml: ''}));
 
+    /**
+     * Našeptávač podle zdroje filtru: pole taxon nabízí importovatelné taxony,
+     * hlavní skupina vyšší ranky (flag `taxonSource` v registru).
+     */
+    const taxonAutocompleteProvider = filter.taxonSource === 'mainGroup' ? mainGroupProvider : taxonProvider;
+
     /** Přepnutí volby skupiny – pořadí vybraných podle registru (stabilní chip i payload). */
     const toggleCheckboxGroup = (checkbox: CheckboxOption, checked: boolean) => {
         const ids = new Set(checkboxGroupSelected.map((option) => option.id));
@@ -114,9 +123,9 @@ export function FilterEditor({
 
     return (
         <div className="filter-editor">
-            {filter.kind === 'taxonAutocomplete' && taxonProvider && (
+            {filter.kind === 'taxonAutocomplete' && taxonAutocompleteProvider && (
                 <AutocompleteMultiple<TaxonId>
-                    provider={taxonProvider}
+                    provider={taxonAutocompleteProvider}
                     cacheKey={0}
                     selected={taxonSelected}
                     onChange={(taxa) => {

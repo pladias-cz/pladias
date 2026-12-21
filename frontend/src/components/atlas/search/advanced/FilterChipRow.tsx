@@ -27,6 +27,8 @@ interface FilterChipRowProps {
     /** Zavření popoveru chipu nebo potvrzení hodnoty výběrem – spouštěč vyhledávání. */
     onFiltersChanged: () => void;
     taxonProvider: AutocompleteProvider<TaxonId>;
+    /** Našeptávač filtru „hlavní skupina“ (vyšší ranky, conf instance). */
+    mainGroupProvider: AutocompleteProvider<TaxonId>;
     /** Číselníky typeahead filtrů podle zdroje. */
     optionsBySource: Record<TypeaheadSource, TypeaheadOption[]>;
     isLoading: boolean;
@@ -39,6 +41,7 @@ export function FilterChipRow({
                                   onToggleVisibility,
                                   onFiltersChanged,
                                   taxonProvider,
+                                  mainGroupProvider,
                                   optionsBySource,
                                   isLoading,
                                   onReset,
@@ -66,6 +69,7 @@ export function FilterChipRow({
                 onClear={() => clearFilter(filter.id)}
                 options={filter.typeahead ? optionsBySource[filter.typeahead.source] : undefined}
                 taxonProvider={filter.kind === 'taxonAutocomplete' ? taxonProvider : undefined}
+                mainGroupProvider={filter.taxonSource === 'mainGroup' ? mainGroupProvider : undefined}
                 companionValue={companion ? values[companion.id] : undefined}
                 onCompanionChange={companion ? (value: FilterValue) => setFilterValue(companion.id, value) : undefined}
                 negated={negated[filter.id] === true}

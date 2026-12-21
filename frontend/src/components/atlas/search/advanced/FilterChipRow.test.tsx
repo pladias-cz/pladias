@@ -46,6 +46,12 @@ const taxonProvider: AutocompleteProvider<TaxonId> = {
     placeholder: 'taxon',
 };
 
+const mainGroupProvider: AutocompleteProvider<TaxonId> = {
+    search: async () => [],
+    label: (taxon) => taxon.nameLat,
+    placeholder: 'mainGroup',
+};
+
 const emptyOptions: Record<TypeaheadSource, TypeaheadOption[]> = {
     phytochorions: [],
     herbariums: [],
@@ -63,6 +69,7 @@ const baseProps = {
     onToggleVisibility: vi.fn(),
     onFiltersChanged: vi.fn(),
     taxonProvider,
+    mainGroupProvider,
     optionsBySource: emptyOptions,
     isLoading: false,
     onReset: vi.fn(),
@@ -376,6 +383,33 @@ describe('FilterChipRow', () => {
         ]);
         expect(baseProps.onFiltersChanged).toHaveBeenCalledTimes(2);
         expect(screen.getByRole('button', {name: 'taxon: Bryonia alba, Carex pilulifera'})).toBeInTheDocument();
+    });
+
+    it('výběr hlavní skupiny uloží id a spustí vyhledávání (našeptávač vyšších ranků)', async () => {
+        const provider: AutocompleteProvider<TaxonId> = {
+            search: async () => [{id: 24, nameLat: 'Rosaceae', nameHtml: ''}],
+            label: (taxon) => taxon.nameLat,
+            placeholder: 'main-group',
+        };
+        render(withQueryClient(
+            <FilterChipRow {...baseProps} visibleIds={['mainGroup']} mainGroupProvider={provider}/>,
+        ));
+
+        const chip = screen.getByRole('button', {name: 'hlavní skupina'}).closest('.filter-chip') as HTMLElement;
+        fireEvent.mouseEnter(chip);
+
+        const input = await screen.findByPlaceholderText('main-group');
+        fireEvent.change(input, {target: {value: 'rosa'}});
+        fireEvent.click(await screen.findByRole('option', {name: 'Rosaceae'}));
+
+        expect(baseProps.onFiltersChanged).toHaveBeenCalledTimes(1);
+        expect(useAdvancedSearchStore.getState().values.mainGroup).toEqual([{id: 24, label: 'Rosaceae'}]);
+        expect(screen.getByRole('button', {name: 'hlavní skupina: Rosaceae'})).toBeInTheDocument();
+
+        // do dotazu se posílá id, ne název – ořez na podtaxony dělá backend
+        const payload = new Map(buildAdvancedSearchPayload(
+            useAdvancedSearchStore.getState().values, ['mainGroup'] as FilterId[], true));
+        expect(payload.get('mainGroup')).toBe('24');
     });
 
     it('pladiasId normalizuje vstup – libovolný nečíselný oddělovač na jediný středník', async () => {

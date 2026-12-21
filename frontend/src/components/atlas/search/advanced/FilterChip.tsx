@@ -33,6 +33,8 @@ interface FilterChipProps {
     options?: TypeaheadOption[];
     /** Provider pro taxon autocomplete (jen taxonName). */
     taxonProvider?: AutocompleteProvider<TaxonId>;
+    /** Provider pro našeptávač filtru „hlavní skupina“ (vyšší ranky). */
+    mainGroupProvider?: AutocompleteProvider<TaxonId>;
     /** Hodnota a setter doprovodného filtru (podtaxony u taxonu). */
     companionValue?: FilterValue;
     onCompanionChange?: (value: FilterValue) => void;
@@ -52,6 +54,7 @@ export function FilterChip({
                                onClear,
                                options,
                                taxonProvider,
+                               mainGroupProvider,
                                companionValue,
                                onCompanionChange,
                                negated,
@@ -244,6 +247,7 @@ export function FilterChip({
                             onChange={onChange}
                             options={options}
                             taxonProvider={taxonProvider}
+                            mainGroupProvider={mainGroupProvider}
                             companion={companion}
                             companionValue={companionValue}
                             negated={negated}

@@ -43,6 +43,12 @@ export interface FilterDefinition {
     /** i18n klíč placeholderu vstupu. */
     readonly placeholderKey?: string;
     readonly kind: FilterKind;
+    /**
+     * Zdroj našeptávače u druhu taxonAutocomplete: výchozí `taxa` jsou
+     * importovatelné taxony (rod a níže, tj. pole taxon), `mainGroup` jsou
+     * vyšší ranky vyjmenované v conf instance (`atlas.mainGroupTaxonRanks`).
+     */
+    readonly taxonSource?: 'taxa' | 'mainGroup';
     /** Defaultně viditelný filtr (uživatel bez vlastního nastavení). */
     readonly defaultVisible?: boolean;
     /** Doprovodný filtr – renderuje se v popoveru rodiče, ne jako samostatný chip. */
@@ -94,6 +100,17 @@ export const FILTER_DEFINITIONS: readonly FilterDefinition[] = [
         kind: 'checkbox',
         companionOf: 'taxonName',
         payloadKeys: ['include_subtaxa'],
+    },
+    {
+        // vyšší ranky než pole taxon (conf instance atlas.mainGroupTaxonRanks);
+        // vždy ořezává na nálezy všech podtaxonů – přepínač podtaxonů nemá
+        id: 'mainGroup',
+        category: 'taxon',
+        labelKey: 'atlas.advancedSearch.filters.mainGroup',
+        titleKey: 'atlas.advancedSearch.filters.mainGroupHint',
+        kind: 'taxonAutocomplete',
+        taxonSource: 'mainGroup',
+        payloadKeys: ['mainGroup'],
     },
     {
         id: 'originalName',

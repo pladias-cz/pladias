@@ -88,13 +88,18 @@ function appendFilterEntries(
         return;
     }
     if (filter.kind === 'taxonAutocomplete') {
-        // vícenásobný výběr taxonů – latinské názvy oddělené středníkem
-        // (backend getTaxonNameValues splituje [;\r\n]+; starý formulář
-        // posílá jeden název a zůstává kompatibilní)
+        // vícenásobný výběr taxonů – do dotazu středníky oddělený seznam
+        // (backend getTaxonNameValues splituje [;\r\n]+; starý formulář posílá
+        // jeden název a zůstává kompatibilní). Hlavní skupina posílá id, ne
+        // názvy: id má výběr z našeptávače k dispozici a název vyššího ranku
+        // nemusí být v tabulce jedinečný (backend getMainGroupValues).
         const selected = Array.isArray(value) ? value : [];
-        const names = selected.map((option) => option.label).join(';');
-        if (names) {
-            entries.push([filter.payloadKeys[0], names]);
+        const terms = filter.taxonSource === 'mainGroup'
+            ? selected.map((option) => String(option.id))
+            : selected.map((option) => option.label);
+        const payload = terms.join(';');
+        if (payload) {
+            entries.push([filter.payloadKeys[0], payload]);
         }
         return;
     }

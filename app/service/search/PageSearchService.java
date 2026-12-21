@@ -610,6 +610,7 @@ public class PageSearchService implements IPageSearchService {
         whereClause.append(" WHERE TRUE AND R.taxon_id IS NOT NULL AND ");
 
         addTaxonFilter(form, whereClause, parameters);
+        addMainGroupFilter(form, whereClause, parameters);
         addBasicTextFilters(form, whereClause, parameters);
         addAltitudeAndMapFilters(form, whereClause, parameters);
         addCommentsAndCommitterFilters(form, whereClause, parameters);
@@ -1060,6 +1061,86 @@ public class PageSearchService implements IPageSearchService {
                 whereClause.append(" R.taxon_id IN (").append(param).append(") AND ");
             }
         }
+    }
+
+    /**
+     * Filtr „hlavní skupina“ – ořízne výběr na záznamy všech podtaxonů vybraných
+     * taxonů; našeptávač nabízí vyšší ranky, než jaké má pole taxon (konfigurace
+     * instance {@code atlas.mainGroupTaxonRanks}). Na rozdíl od
+     * {@link #addTaxonFilter} se podstrom nerozbíjí do seznamu id – vybraným
+     * taxonem může být i říše, což by do SQL vložilo desítky tisíc hodnot.
+     * Stačí intervalový test nad nested set sloupci {@code T.lft}/{@code T.rgt}
+     * (T je taxon záznamu, JOIN staví {@link #buildFromClause} vždy) a meze se
+     * vážou jako pojmenované parametry.
+     */
+    private void addMainGroupFilter(SearchController.SearchForm form, StringBuilder whereClause, QueryParameters parameters) {
+        List<Long> requestedIds = form.getMainGroupValues();
+        if (requestedIds.isEmpty()) {
+            return;
+        }
+
+        String condition = buildMainGroupCondition(parameters, loadMainGroups(requestedIds));
+        if (condition == null) {
+            // žádný z vybraných taxonů neexistuje (smazaný taxon, hodnota
+            // persistovaná z jiné instance) – filtr se nesmí tiše zahodit,
+            // jinak by uživatel dostal nezúžený výběr (vzor filtr quadrant)
+            whereClause.append(" FALSE AND ");
+            return;
+        }
+        whereClause.append(condition).append(" AND ");
+    }
+
+    /** Načte vybrané hlavní skupiny; neznámá id se zahodí (rozhoduje {@link #buildMainGroupCondition}). */
+    private List<Taxon> loadMainGroups(List<Long> taxonIds) {
+        return Taxon.find().query().where().in("id", taxonIds).findList();
+    }
+
+    /**
+     * Podmínka „záznam patří pod některou z vybraných hlavních skupin“: OR
+     * nested-set rozsahů s pojmenovanými parametry (prevence SQL injection).
+     * Vrací {@code null}, když nezbyl žádný platný rozsah.
+     */
+    static String buildMainGroupCondition(QueryParameters parameters, List<Taxon> mainGroups) {
+        List<Taxon> disjoint = collapseNestedRanges(mainGroups);
+        if (disjoint.isEmpty()) {
+            return null;
+        }
+
+        List<String> ranges = new ArrayList<>();
+        for (Taxon group : disjoint) {
+            String lft = parameters.bind("mainGroupLft" + group.getId(), group.getLeft());
+            String rgt = parameters.bind("mainGroupRgt" + group.getId(), group.getRight());
+            ranges.add("(T.lft >= " + lft + " AND T.rgt <= " + rgt + ")");
+        }
+        return " (" + String.join(" OR ", ranges) + ")";
+    }
+
+    /**
+     * Vyhodí rozsahy obsažené v jiném vybraném rozsahu (vybraná čeleď uvnitř
+     * vybraného řádu nic nepřidá a jen prodražuje plán) a vrátí zbytek v
+     * deterministickém pořadí podle {@code lft} – text podmínky tak nezávisí na
+     * pořadí výběru uživatele.
+     */
+    static List<Taxon> collapseNestedRanges(List<Taxon> mainGroups) {
+        Map<Long, Taxon> byId = new LinkedHashMap<>();
+        for (Taxon group : mainGroups) {
+            byId.put(group.getId(), group);
+        }
+
+        List<Taxon> sorted = new ArrayList<>(byId.values());
+        sorted.sort((first, second) -> first.getLeft() != second.getLeft()
+            ? Integer.compare(first.getLeft(), second.getLeft())
+            : Integer.compare(second.getRight(), first.getRight()));
+
+        List<Taxon> kept = new ArrayList<>();
+        for (Taxon candidate : sorted) {
+            boolean contained = kept.stream().anyMatch(parent ->
+                candidate.getLeft() >= parent.getLeft() && candidate.getRight() <= parent.getRight());
+            if (!contained) {
+                kept.add(candidate);
+            }
+        }
+        return kept;
     }
 
     private void addInstitutionFilter(SearchController.SearchForm form, StringBuilder whereClause, QueryParameters parameters) {

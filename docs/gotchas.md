@@ -217,6 +217,16 @@ Reset hesla (self-service `/forgotPassword` i sysAdmin tlačítko v UsersTable) 
   `hasFilterValues` (advancedSearchRequest) používá stejné vyloučení base klíčů.
 - **`include_subtaxa` má výchozí `true`** (backend `getInclude_subtaxa()` NULL → false); store proto
   inicializuje i resetuje hodnoty na `{includeSubtaxa: true}`. Odškrtnutí se posílá jako nepřítomnost klíče.
+- **Filtr „hlavní skupina“ (`mainGroup`)**: našeptává taxony **nad** polem taxon – ranky má každá instance
+  vyjmenované v conf `atlas.mainGroupTaxonRanks` (pladias/slovak `[24]` čeledi, dalibor `[15]` říše, default
+  `[]` = filtr fakticky bez nabídky); `TaxonRanksUtils.getImportableRankIds()` (rod a níže) se zde nepoužije.
+  Na rozdíl od `taxon_name` se transportují **id** taxonů (středníky oddělený seznam), ne latinské názvy, a
+  **nemá companion** `include_subtaxa` – ořez na nálezy všech podtaxonů je vždy. Podstrom se nerozkládá do
+  `R.taxon_id IN (:ids)` (říše = desetitisíce id), ale do intervalového testu nad nested set
+  (`(T.lft >= :x AND T.rgt <= :y) OR …`, `T` JOIN staví `buildFromClause` vždy); meze se vážou pojmenovanými
+  parametry a vnořený vybraný rozsah se zahazuje (`PageSearchService.collapseNestedRanges`). Neznámá id
+  (smazaný taxon, hodnota persistovaná z jiné instance) → `FALSE`, nikdy tiše zahozený filtr (vzor `quadrant`);
+  proto je součástí i `hasActiveFilter()`.
 - **Viditelnost filtru = aktivita filtru**: skrytý chip se do dotazu neposílá, jeho hodnota ale zůstává ve
   store (sessionStorage) a po znovuzobrazení se vrátí na chip. Hodnoty filtrů nejsou server data → zustand
   store s persist do sessionStorage (+ userId guard proti logout/login ve stejném tabu); viditelnost je

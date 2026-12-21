@@ -26,6 +26,19 @@ public class TaxonSearchService {
         return TaxonSearchService.getImportableTaxonsDto("");
     }
 
+    /**
+     * Taxony vyjmenovaných ranků pro filtr „hlavní skupina“ (našeptávač). Jde o
+     * ranky nad polem taxon, které nabízí {@link #getImportableTaxonsDto} (rod a
+     * níže), proto sem sahá instance vlastní konfigurací
+     * ({@code atlas.mainGroupTaxonRanks}) – bez vyjmenovaného ranku se nic nenabídne.
+     */
+    public static List<TaxonAutocompleteDto> getMainGroupTaxonsDto(String prefix, List<Integer> rankIds) {
+        if (rankIds == null || rankIds.isEmpty()) {
+            return List.of();
+        }
+        return Taxon.find().query().select("id, nameLat, nameHtml").where().eq("suppressed", false).isIn("rank.id", rankIds).istartsWith("nameLat", prefix).orderBy("nameLat").findList().stream().map(t -> new TaxonAutocompleteDto(t.getId(), t.getNameLat(), t.getNameHtml())).toList();
+    }
+
     public static List<TaxonAutocompleteDto> getEditableFamiliaMembersDto(Taxon taxon) {
         return TaxonSearchService.getEditableFamiliaMembers(taxon).stream().map(t -> new TaxonAutocompleteDto(t.getId(), t.getNameLat(), t.getNameHtml())).toList();
     }

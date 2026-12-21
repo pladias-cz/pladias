@@ -111,6 +111,20 @@ describe('buildAdvancedSearchPayload', () => {
         expect(map['include_subtaxa']).toBe('true');
     });
 
+    it('hlavní skupina se posílá jako id (ne latinské názvy) a bez podtaxonového companionu', () => {
+        // taxon skrytý – companion include_subtaxa se nesmí objevit (ořez na
+        // podtaxony dělá mainGroup vždy a bez přepínače)
+        const visibleWithoutTaxon = ALL_VISIBLE.filter((id) => id !== 'taxonName');
+        const map = toMap(buildAdvancedSearchPayload(
+            {mainGroup: [{id: 24, label: 'Rosaceae'}, {id: 25, label: 'Fabaceae'}]},
+            visibleWithoutTaxon,
+            true,
+        ));
+
+        expect(map['mainGroup']).toBe('24;25');
+        expect(map['include_subtaxa']).toBeUndefined();
+    });
+
     it('odškrtnuté podtaxony se neposílají', () => {
         const map = toMap(buildAdvancedSearchPayload(
             {taxonName: [{id: 1, label: 'Quercus'}], includeSubtaxa: false},

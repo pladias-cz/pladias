@@ -53,4 +53,10 @@ public class ProjectConstants {
     // Externí zdroje záznamů mapového detailu dostupné v instanci
     // (schéma gbif v DB dané instance nemusí existovat)
     public static final String ExternalRecordSourcesKey = "atlas.externalRecordSources";
+
+    /**
+     * Ranky taxonů našeptávaných ve filtru „hlavní skupina“ (id z public.taxon_ranks).
+     * Instance bez vyjmenovaného ranku filtr fakticky nemá – našeptávač nic nenabídne.
+     */
+    public static final String MainGroupTaxonRanksKey = "atlas.mainGroupTaxonRanks";
 }

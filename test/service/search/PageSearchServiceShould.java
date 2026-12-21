@@ -4,6 +4,7 @@ import controllers.atlas.SearchController;
 import dto.atlas.DashboardBucketDto;
 import models.MapSquareNew;
 import models.QuadrantNew;
+import models.Taxon;
 import org.junit.Before;
 import org.junit.Test;
 import repositories.ISquareRepository;
@@ -117,9 +118,74 @@ public class PageSearchServiceShould {
     }
 
     @Test
+    public void parseMainGroupValues() {
+        SearchController.SearchForm form = browserForm();
+
+        // vícenásobný výběr: středníky (i konce řádků), mezery okolo, nečíselné
+        // tokeny a duplicity se zahazují
+        form.mainGroup = "24; 15;; 24\nabc";
+        assertEquals(Arrays.asList(24L, 15L), form.getMainGroupValues());
+
+        // jediná vybraná skupina
+        form.mainGroup = "15";
+        assertEquals(List.of(15L), form.getMainGroupValues());
+
+        // samé oddělovače – filtr je prázdný (a tedy neaktivní)
+        form.mainGroup = " ; ;; ";
+        assertTrue(form.getMainGroupValues().isEmpty());
+    }
+
+    @Test
+    public void cutMainGroupRecordsToNestedSetRangeOfEachSelectedTaxon() {
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+
+        String condition = PageSearchService.buildMainGroupCondition(parameters, List.of(taxon(24L, 100, 480)));
+
+        // rozsah se váže pojmenovanými parametry (žádné konkatenování do SQL);
+        // T je taxon záznamu, který staví buildFromClause vždy
+        assertEquals(" ((T.lft >= :mainGroupLft24 AND T.rgt <= :mainGroupRgt24))", condition);
+        assertEquals(100, ((Number) parameters.asMap().get("mainGroupLft24")).intValue());
+        assertEquals(480, ((Number) parameters.asMap().get("mainGroupRgt24")).intValue());
+    }
+
+    @Test
+    public void dropMainGroupRangeContainedInAnotherSelectedOne() {
+        PageSearchService.QueryParameters parameters = new PageSearchService.QueryParameters();
+
+        // 25 (100–480) obsahuje 26 (200–300) – vnořený rozsah je zbytečný;
+        // 27 je samostatná větev, ta zůstává
+        String condition = PageSearchService.buildMainGroupCondition(parameters,
+            Arrays.asList(taxon(26L, 200, 300), taxon(25L, 100, 480), taxon(27L, 500, 640)));
+
+        assertEquals(" ((T.lft >= :mainGroupLft25 AND T.rgt <= :mainGroupRgt25)"
+            + " OR (T.lft >= :mainGroupLft27 AND T.rgt <= :mainGroupRgt27))", condition);
+        assertNull(parameters.asMap().get("mainGroupLft26"));
+    }
+
+    @Test
+    public void reportNoMainGroupConditionWithoutResolvableTaxon() {
+        // neznámá id (smazaný taxon, hodnota z jiné instance) – podmínka je null
+        // a addMainGroupFilter z toho staví FALSE, aby se filtr tiše nezahodil
+        assertNull(PageSearchService.buildMainGroupCondition(
+            new PageSearchService.QueryParameters(), List.of()));
+    }
+
+    private Taxon taxon(long id, int left, int right) {
+        Taxon taxon = new Taxon();
+        taxon.setId(id);
+        taxon.setLeft(left);
+        taxon.setRight(right);
+        return taxon;
+    }
+
+    @Test
     public void reportActiveFilterForRepresentativeFields() {
         SearchController.SearchForm form = browserForm();
         form.taxon_name = "Quercus";
+        assertTrue(form.hasActiveFilter());
+
+        form = browserForm();
+        form.mainGroup = "24";
         assertTrue(form.hasActiveFilter());
 
         form = browserForm();

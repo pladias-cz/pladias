@@ -5,6 +5,7 @@ import controllers.security.Authorized;
 import dto.TaxonDto;
 import models.*;
 import models.Record;
+import platform.ProjectConstants;
 import play.i18n.Messages;
 import play.mvc.Http;
 import play.mvc.Result;
@@ -101,6 +102,18 @@ public class TaxonController extends ControllerBase {
         }
         return ok(JsonResult.buildSuccess(TaxonSearchService.getImportableTaxonsDto(prefix)));
 
+    }
+
+    /**
+     * Našeptávač filtru „hlavní skupina“ – taxony ranků vyjmenovaných v conf
+     * instance ({@code atlas.mainGroupTaxonRanks}), tj. ranky nad polem taxon.
+     */
+    public Result getMainGroups(String prefix) {
+        if (!validPrefix(prefix)) {
+            return ok(JsonResult.buildSuccess(Collections.emptyList()));
+        }
+        return ok(JsonResult.buildSuccess(TaxonSearchService.getMainGroupTaxonsDto(
+            prefix, configService.getIntList(ProjectConstants.MainGroupTaxonRanksKey))));
     }
 
     public Result getAllForRecordEdit(Http.Request request, Long recordId) {

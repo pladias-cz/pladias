@@ -24,6 +24,7 @@ export type FilterCategory = 'locality' | 'origin' | 'taxon' | 'remarks';
 export type FilterId =
     | 'taxonName'
     | 'includeSubtaxa'
+    | 'mainGroup'
     | 'originalName'
     | 'town'
     | 'localityDescription'

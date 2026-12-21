@@ -206,6 +206,18 @@ export async function searchImportableTaxa(prefix: string, signal?: AbortSignal)
 }
 
 /**
+ * GET /api/react/taxa/mainGroups?prefix= – taxony vyšších ranků pro filtr
+ * „hlavní skupina“ (konfigurace instance `atlas.mainGroupTaxonRanks`;
+ * TaxonAutocompleteDto = {id, nameLat, nameHtml}).
+ */
+export async function searchMainGroupTaxa(prefix: string, signal?: AbortSignal): Promise<TaxonId[]> {
+    return requireData<TaxonId[]>(
+        await apiGet('/api/react/taxa/mainGroups', {params: {prefix}, signal}),
+        'Vyhledávání hlavních skupin selhalo.',
+    );
+}
+
+/**
  * GET /api/react/taxon/{id}/possibleParents?prefix= – kandidáti na nového
  * rodiče (autocomplete; sám taxon a jeho podstrom backend vynechává).
  */

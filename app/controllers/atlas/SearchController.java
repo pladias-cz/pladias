@@ -293,6 +293,13 @@ public class SearchController extends ControllerBase {
         public String export_type;
         public String taxon_name;
         public Boolean include_subtaxa;
+        /**
+         * Filtr „hlavní skupina“: id taxonů našeptávaných z vyšších ranků
+         * (konfigurace instance {@code atlas.mainGroupTaxonRanks}), středníky
+         * oddělený seznam. Na rozdíl od {@code taxon_name} se vždy ořezává na
+         * nálezy všech podtaxonů – „včetně podtaxonů“ zde nemá přepínač.
+         */
+        public String mainGroup;
         public String taxon_name_original;
         public String town;
         public String locality_description;
@@ -696,6 +703,33 @@ public class SearchController extends ControllerBase {
             this.polygonWkt = polygonWkt;
         }
 
+        public String getMainGroup() {
+            return mainGroup;
+        }
+
+        public void setMainGroup(String mainGroup) {
+            this.mainGroup = mainGroup;
+        }
+
+        /**
+         * Hodnoty filtru „hlavní skupina“ – id taxonů středníky (případně konci
+         * řádku) odděleného seznamu; nedecifrovatelné tokeny se zahodí (stejně
+         * jako u pladiasId).
+         */
+        public List<Long> getMainGroupValues() {
+            if (StringUtils.isBlank(this.mainGroup)) {
+                return Collections.emptyList();
+            }
+
+            return Arrays.stream(this.mainGroup.split("[;\\r\\n]+"))
+                .map(String::trim)
+                .filter(StringUtils::isNotBlank)
+                .filter(token -> token.chars().allMatch(Character::isDigit))
+                .map(Long::valueOf)
+                .distinct()
+                .collect(Collectors.toList());
+        }
+
         /**
          * Je aplikovaný nějaký filtr vyhledávání? Ochrana proti přetížení –
          * bez filtru by vyhledávání vylistovalo celou tabulku záznamů, proto
@@ -746,6 +780,7 @@ public class SearchController extends ControllerBase {
                 || unresolvedComment != null
                 || (committerId != null && committerId != -1)
                 || (projects != null && projects.length > 0)
+                || !getMainGroupValues().isEmpty()
                 || !getPladiasIdValues().isEmpty();
         }
 

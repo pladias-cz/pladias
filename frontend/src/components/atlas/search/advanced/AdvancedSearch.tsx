@@ -11,6 +11,7 @@ import {useTranslation} from 'react-i18next';
 import {useInstanceConfig} from '@/context/InstanceConfigContext';
 import {useUser} from '@/context/UserContext';
 import {createTaxaImportableProvider} from '@/components/autocomplete/TaxaImportableProvider';
+import {createTaxaMainGroupProvider} from '@/components/autocomplete/TaxaMainGroupProvider';
 import BulkEdit from '@/components/atlas/search/BulkEdit';
 import {useSearchOptions} from './useSearchOptions';
 import {useSearchQuery, type SearchPayloadEntries} from './useSearchQuery';
@@ -47,6 +48,11 @@ export function AdvancedSearch() {
 
     const taxonProvider = useMemo(
         () => createTaxaImportableProvider(t('atlas.search.form.taxonAutocompletePlaceholder')),
+        [t]
+    );
+
+    const mainGroupProvider = useMemo(
+        () => createTaxaMainGroupProvider(t('atlas.advancedSearch.filters.mainGroupPlaceholder')),
         [t]
     );
 
@@ -184,6 +190,7 @@ export function AdvancedSearch() {
                 onToggleVisibility={handleToggleVisibility}
                 onFiltersChanged={runAutoSearch}
                 taxonProvider={taxonProvider}
+                mainGroupProvider={mainGroupProvider}
                 optionsBySource={optionsBySource}
                 isLoading={query.isLoading}
                 onReset={handleReset}

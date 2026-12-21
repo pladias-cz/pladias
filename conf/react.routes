@@ -110,6 +110,7 @@ POST  /users/rights/edit                controllers.common.UserController.editUs
 # Taxa
 GET    /taxa/queryAll                   controllers.taxon.TaxonController.getAll(prefix: String)
 GET    /taxa/importable                 controllers.taxon.TaxonController.getImportable(prefix: String)
+GET    /taxa/mainGroups                 controllers.taxon.TaxonController.getMainGroups(prefix: String)
 GET    /taxa/importable/record/:recordId    controllers.taxon.TaxonController.getAllForRecordEdit(request: Request, recordId: Long )
 GET    /taxon/:id                       controllers.taxon.TaxonController.getTaxon(id: Long)
 GET    /taxon/:id/parents               controllers.taxon.TaxonController.getParents(id: Long)

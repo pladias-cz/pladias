@@ -78,6 +78,7 @@ export default function TaxaAdministration() {
                             </Form.Label>
                             <Col sm={7}>
                                 <Autocomplete<TaxonId>
+                                    id="taxa-administration-select-taxon"
                                     provider={createTaxaAllProvider(t('common.autocomplete.allTaxaPlaceholder'))}
                                     cacheKey={taxonVersion}
                                     onSelect={handleAutocompleteSelect}

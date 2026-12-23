@@ -68,6 +68,7 @@ export default function MoveTaxonCard({taxon, onMoved}: Props) {
                         <Form.Label>{t('taxon.move.newParent')}</Form.Label>
                         <TaxaPossibleParentAutocomplete
                             taxonId={taxon.id}
+                            clearOnSelect={false}
                             onSelect={setSelectedParentId}
                         />
                     </Form.Group>

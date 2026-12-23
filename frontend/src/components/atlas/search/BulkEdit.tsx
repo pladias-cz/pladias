@@ -266,6 +266,7 @@ export default function BulkEdit({records, totalCount, searchPayloadEntries, onB
                             helperText={t('atlas.search.bulkEdit.sections.taxon.helper')}
                         >
                             <Autocomplete<TaxonId>
+                                id="bulk-edit-taxon"
                                 provider={bulkEdit.taxonProvider}
                                 cacheKey={0}
                                 clearOnSelect={false}

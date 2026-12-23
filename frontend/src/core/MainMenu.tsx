@@ -152,6 +152,7 @@ const MainMenu = React.forwardRef<HTMLDivElement>(function MainMenu(_props, ref)
                         <>
                             <Form className="me-auto main-menu__search-field main-menu__search-field--taxon">
                                 <Autocomplete<TaxonId>
+                                    id="main-menu-taxon-search"
                                     provider={createTaxaImportableProvider(t('menu.forms.taxonPlaceholder'))}
                                     cacheKey={0} onSelect={handleTaxonSelect}/>
                             </Form>

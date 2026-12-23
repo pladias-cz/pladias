@@ -2,21 +2,45 @@ import {AsyncTypeahead} from 'react-bootstrap-typeahead';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {useTranslation} from 'react-i18next';
-import type {AutocompleteProvider} from './AutocompleteProvider';
 import type {Option} from 'react-bootstrap-typeahead/types/types';
+import type {AutocompleteProvider} from './AutocompleteProvider';
 import {isAbortError} from '@/services/apiClient';
 import {notifyApiError} from '@/stores/notificationStore';
 
 
 interface Props<T> {
+    /** DOM id typeaheadu – unikátní v rámci stránky (povinný pro a11y, `aria-owns`). */
+    id: string;
     provider: AutocompleteProvider<T>;
     cacheKey: number;
     autoFocus?: boolean;
+    /**
+     * true (výchozí) – po výběru se hodnota předá `onSelect` a input se okamžitě
+     * vyprázdní; pro pole, kde výběr rovnou něco udělá a hodnota se dál neukazuje
+     * (vyhledávání v hlavním menu, výběr taxonu ve správě taxonů).
+     *
+     * false – výběr zůstává v inputu, dokud uživatel nenapíše nový text nebo
+     * nesmaže tlačítkem ×; pro pole, u kterých se hodnota potvrzuje tlačítkem
+     * (přesun taxonu, hromadná editace). Bez toho by výběr zmizel a uživatel
+     * nevěděl, že už něco vybral – tlačítko akce zůstalo disabled „bez důvodu“.
+     */
     clearOnSelect?: boolean;
     onSelect: (value: T | null) => void;
 }
 
+/**
+ * Jeden typeahead nad `AutocompleteProviderem` – jediná cesta, jak se v aplikaci
+ * vybírá z velkého číselníku taxonů. Chování po výběru řídí `clearOnSelect`.
+ *
+ * Internal state typeaheadu drží text inputu; `selected` držíme jen proto, abychom
+ * ho po výběru *nechali* zobrazit: `componentDidUpdate` přepíše text inputu na
+ * název výběru při *změně* řízeného `selected` ([] → [položka]) a na prázdný text
+ * při zpětné změně ([položka] → []). Psaní do inputu typeahead sám zahodí výběr
+ * a přes `onChange` zavolá `onSelect(null)`, proto input zůstává i po výběru
+ * plně editovatelný.
+ */
 export function Autocomplete<T extends Option>({
+                                                   id,
                                                    provider,
                                                    cacheKey,
                                                    autoFocus = false,
@@ -64,12 +88,14 @@ export function Autocomplete<T extends Option>({
             return;
         }
 
+        // Nová reference pole – typeahead podle ní přepíše text inputu na název
+        // výběru (deep-equal pole změna není).
         setSelected([value]);
     };
 
     return (
         <AsyncTypeahead
-            id="autocomplete"
+            id={id}
             useCache={false}
             isLoading={isFetching}
             minLength={minLength}
@@ -80,7 +106,7 @@ export function Autocomplete<T extends Option>({
             selected={selected}
             placeholder={provider.placeholder}
             autoFocus={autoFocus}
-            clearButton
+            clearButton={!clearOnSelect}
         />
     );
 }

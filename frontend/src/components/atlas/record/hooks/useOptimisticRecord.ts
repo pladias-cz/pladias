@@ -2,13 +2,23 @@
  * Optimistická lokální kopie záznamu pro inline editace (improvements 2.4).
  *
  * Drží lokální (optimistické) editace polí záznamu; synchronizuje se s prop `record`
- * při změně id (úplný sync) nebo při vnější změně záznamu (změna `lastEditTimestampNum`
- * či nedívatelného pole jako `note` – sync viz níže). Všechny komponenty tak stále
- * vidí poslední timestamp pro detekci koliz.
+ * při změně id (úplný sync) nebo při vnější změně záznamu (změna `lastEditTimestampNum`).
+ * Všechny komponenty tak stále vidí poslední timestamp pro detekci koliz.
  *
- * ⚠️ Vnější změnu pole, které se na stránce nedá editovat (např. `note` po přenesení
- * komentáře do poznámky – `POST /atlas/record/comment/:id/move-to-record-comment`), musí
- * hook převzít: lokální kopie by jinak zůstala se starou hodnotou a refetch by byl k ničemu.
+ * ⚠️ Sync se řídí POUZE `lastEditTimestampNum` (a `id`). Dříve navíc řešil i rozdíl v
+ * `note`, ale to způsobovalo regresi: inline uložení poznámky posune `localRecord.note`
+ * i timestamp, kdežto `handleFieldUpdated` patchne cache `recordFull` pouze timestampem
+ * (`Record.tsx`). Serverová `record.note` tak zůstane stará, podmínka `record.note !==
+ * localRecord.note` se splní a hook vrátí celou lokální kopii zpět na serverovou ->
+ * poznámka se v UI okamžitě vrátí na původní hodnotu, ač je v DB nová. Jiná pole tento
+ * problém nemají, protože se v syncu nesrovnávají.
+ *
+ * Vnější změna `note` (např. přenesení komentáře do poznámky –
+ * `POST /atlas/record/comment/:id/move-to-record-comment`) se neztratí: tato akce 
+ * `RecordComments.handleMoveCommentToNote` po sobě volá `window.location.reload()`,
+ * čímž se celý záznam načte znovu a hook ho převezme. Až se reload odstraní, stačí, aby
+ * daný zápis posunul `lastEditTimestampNum` (backend `record.update()` to dělá) – sync
+ * pak proběhne přes timestamp.
  */
 import {useState} from 'react';
 import type {RecordPladiasFull} from '@/models/RecordPladiasFull';
@@ -19,25 +29,17 @@ export function useOptimisticRecord(record: RecordPladiasFull) {
     // Synchronace s prop `record` při změně id nebo při vnější změně záznamu – render-phase
     // update chráněný porovnáním (React docs: adjusting state when a prop changes).
     //
-    // Kromě id se synchronizuje i když se serverová data liší oproti lokální kopii. Dřív
-    // spouštěčem býval pouze rozdíl `lastEditTimestampNum`, což je křehké: poznámka se
-    // serializuje přes ISO (`lastEditTimestamp` → `Date.parse`) a při přenesení komentáře
-    // do poznámky (`note`, pole které se zde nedá editovat) mohl být timestamp po
-    // zaokrouhlení shodný → karta by si navždy držela starou hodnotu. Proto srovnáváme i
-    // `note`. Lokálně rozepsané editory se řídí vlastním `draft` stavem (ne hodnotou
-    // záznamu) a save posílá vždy aktuální timestamp z serverové odpovědi, takže o
-    // rozepsaný text nikdo nepřijde.
+    // Spouštěčem je rozdíl `lastEditTimestampNum`: každé uložení pole (i `handleSave`,
+    // i `handleFieldUpdated` v `Record.tsx`) zapíše STEJNÝ `newTimestamp`, takže po vlastním
+    // uložení jsou si timestampy rovny a k žádnému přepsání lokální kopie nedojde. Rozepsané
+    // editory se řídí vlastním `draft` stavem, o text tedy nikdo nepřijde.
     if (record.id !== localRecord.id) {
         setLocalRecord(record);
-    } else if (
-        record.lastEditTimestampNum !== localRecord.lastEditTimestampNum
-        || record.note !== localRecord.note
-    ) {
-        // Záznam se zvenčí změnil (zápis na serveru u jiného pole, než zrovna editujeme –
-        // např. přenesení komentáře do poznámky sepíše `note`). Převzít celou odpověď
-        // ze serveru a zachovat v ní lokálně rozpracované hodnoty editorů: bez toho by se
-        // výsledek takové akce na stránce nikdy neobjevil.
-        setLocalRecord({...record, lastEditTimestampNum: record.lastEditTimestampNum});
+    } else if (record.lastEditTimestampNum !== localRecord.lastEditTimestampNum) {
+        // Záznam se zvenčí změnil (server zvedl `edit_timestamp` – např. jiný uživatel nebo
+        // akce mimo lokální editory). Převzít celou odpověď ze serveru; lokálně rozpracované
+        // editory zůstanou ve vlastním `draft` a neztratí se.
+        setLocalRecord(record);
     }
 
     return {localRecord, setLocalRecord};

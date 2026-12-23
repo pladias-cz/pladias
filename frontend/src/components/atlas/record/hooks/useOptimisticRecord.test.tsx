@@ -1,8 +1,12 @@
 /**
- * Testy useOptimisticRecord: vnější změna záznamu (refetch po akci, která sepíše pole
- * mimo lokální editory – např. přenesení komentáře do poznámky) se musí propsat do
- * lokální kopie. Dřív se přebíral jen timestamp, takže stránka /atlas/record po
- * „přidat text do poznámky“.showla pořád starou poznámku.
+ * Testy useOptimisticRecord: synchronizace lokální (optimistické) kopie s prop `record`.
+ *
+ * Řídí se POUZE `id` a `lastEditTimestampNum` (viz komentář v hooku):
+ *  - vnější změna záznamu (server zvedl `edit_timestamp`) se musí propsat do kopie;
+ *  - VLASTNÍ inline uložení poznámky NESMÍ být přepsáno – jeho hostitelský patch cache
+ *    posune jen timestamp, `record.note` zůstane stará. Tento reálný tok hlídá
+ *    `RecordFloristic.test.tsx` (render komponenty + PATCH); zde se testuje čistá
+ *    synchronizační pravidla hooku, bez umělých kombinací record/local stavů.
  */
 
 import {act, cleanup, renderHook} from '@testing-library/react';
@@ -44,18 +48,11 @@ describe('useOptimisticRecord', () => {
         expect(result.current.localRecord.lastEditTimestampNum).toBe(200);
     });
 
-    it('přepíše lokální kopii serverovou verzí (editor má vlastní draft)', () => {
+    it('vnější změna (jiné pole + posun timestampu) přepíše lokální kopii serverovou verzí', () => {
         const {result, rerender} = renderHook(
             ({record}: {record: RecordPladiasFull}) => useOptimisticRecord(record),
             {initialProps: {record: makeRecord()}},
         );
-
-        act(() => {
-            result.current.setLocalRecord((prev: RecordPladiasFull) => ({
-                ...prev,
-                locality: 'dosud neuložená lokality',
-            }));
-        });
 
         rerender({record: makeRecord({locality: 'uložená lokality', note: 'psáno jiným', lastEditTimestampNum: 200})});
 
@@ -73,5 +70,22 @@ describe('useOptimisticRecord', () => {
 
         expect(result.current.localRecord.id).toBe(8);
         expect(result.current.localRecord.note).toBe('jiný záznam');
+    });
+
+    it('be změny timestampu ponechá lokální kopii nedotčenou (žádné srovnávání `note`)', () => {
+        const {result, rerender} = renderHook(
+            ({record}: {record: RecordPladiasFull}) => useOptimisticRecord(record),
+            {initialProps: {record: makeRecord({note: 'OLD'})}},
+        );
+
+        // lokální rozpracování (editor) – timestamp se nemění
+        act(() => {
+            result.current.setLocalRecord((prev: RecordPladiasFull) => ({...prev, note: 'NEW'}));
+        });
+
+        // i kdyby prop nesl jinou `note`, bez posunu timestampu se lokální kopie nepřepíše
+        rerender({record: makeRecord({note: 'JINÁ'})});
+
+        expect(result.current.localRecord.note).toBe('NEW');
     });
 });

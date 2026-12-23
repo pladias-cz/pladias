@@ -313,10 +313,10 @@ describe('PladiasRecordsTable – tlačítko Rozbalit vše / Sbalit vše', () =>
     });
 });
 
-describe('PladiasRecordsTable – importní poznámka v rozbaleném detailu', () => {
+describe('PladiasRecordsTable – poznámka v rozbaleném detailu', () => {
     /**
      * Rozbalí řádek (klik na tlačítko lokality) a vrátí child řádek s detailem.
-     * Importní poznámka se nevykresluuje ve sloupci Původ – „fix: UI“ ji přesunul
+     * Poznámka se nevykresluuje ve sloupci Původ – „fix: UI“ ji přesunul
      * do rozbaleného detailu spolu s dalšími údaji o nálezu.
      */
     function expandedDetail(nearestTownName: string): HTMLElement {
@@ -327,19 +327,19 @@ describe('PladiasRecordsTable – importní poznámka v rozbaleném detailu', ()
         return detail;
     }
 
-    it('záznam s importní poznámkou ji vypíše v rozbaleném detailu', () => {
+    it('záznam s poznámkou ji vypíše v rozbaleném detailu', () => {
         renderTable(
             [{...makeRecord(201, 1, 'Autor s poznámkou'), note: 'Duplicitní nález'} as unknown as RecordPladias],
         );
 
         // sbalený řádek poznámku neobsahuje, sloupec Původ má jen název projektu
-        expect(rowOf('Obec 201')).not.toHaveTextContent('Importní poznámka');
-        expect(expandedDetail('Obec 201')).toHaveTextContent('Importní poznámka: Duplicitní nález');
+        expect(rowOf('Obec 201')).not.toHaveTextContent('Poznámka');
+        expect(expandedDetail('Obec 201')).toHaveTextContent('Poznámka: Duplicitní nález');
     });
 
     it('záznam bez poznámky popisek nevykreslí', () => {
         renderTable([{...makeRecord(202, 1, 'Autor bez poznámky')} as unknown as RecordPladias]);
 
-        expect(expandedDetail('Obec 202')).not.toHaveTextContent('Importní poznámka');
+        expect(expandedDetail('Obec 202')).not.toHaveTextContent('Poznámka');
     });
 });

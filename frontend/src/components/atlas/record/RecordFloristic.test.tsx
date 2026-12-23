@@ -74,7 +74,8 @@ describe('RecordFloristic – uložení poznámky', () => {
         const onFieldUpdated = vi.fn();
         render(<Host onFieldUpdated={onFieldUpdated}/>);
 
-        // otevřít editor poznámky (hodnota je 'OLD')
+        // otevřít editor poznámky – klik na zobrazenou hodnotu 'OLD' (je jednoznačná,
+        // canEditCommonFields skrývá readonly kopii poznámky)
         fireEvent.click(screen.getByText('OLD'));
         const input = screen.getByRole('textbox') as HTMLInputElement;
         fireEvent.change(input, {target: {value: 'NEW'}});
